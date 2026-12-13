@@ -119,6 +119,7 @@ footer a{color:#6b7280}
     <p class="lead">집 주소만 넣으면 우리 동네 폭염 위험과, 가장 가까운 쉼터까지 <b>그늘이 많은 길</b>을 알려드려요.</p>
   </header>
 
+  <section class="card hide" id="fileWarn" style="background:#fff7ed;border-color:#fdba74"><b>⚠️ 파일로 열면 지도와 길 안내가 안 나와요</b><p class="hint" style="margin:6px 0 0">압축 파일 안의 index.html을 더블클릭하면 브라우저가 길 자료를 막아서, 정보만 보이고 지도는 비어요. 아래 주소로 열어 주세요.<br><a href="https://heat-prescription.tracyandjuhee1.workers.dev/">heat-prescription.tracyandjuhee1.workers.dev</a></p></section>
   <section class="card" id="find">
     <div class="search">
       <input id="q" type="search" placeholder="아파트 이름, 도로명주소, 동 이름" autocomplete="off" enterkeyhint="search">
@@ -150,7 +151,7 @@ footer a{color:#6b7280}
       <div class="seg" id="when"></div>
       <div id="routeMain"><p class="loading">길을 찾는 중…</p></div>
       <div class="nav hide" id="nav" aria-live="polite"></div>
-      <div class="mapbox" id="mapbox"><canvas id="cv"></canvas><div id="kmap" class="hide"></div></div>
+      <div class="mapbox" id="mapbox"><canvas id="cv"></canvas><div id="kmap" class="hide"></div><div id="lmap" class="hide"></div><button id="mapSwap" class="hide" style="position:absolute;right:8px;top:8px;z-index:500;border:0;border-radius:10px;background:rgba(255,255,255,.95);box-shadow:0 1px 4px rgba(0,0,0,.25);font:700 12px inherit;padding:7px 9px;cursor:pointer;font-family:inherit"></button></div>
       <div class="legend"><span><i style="background:var(--shade)"></i>그늘 많은 구간</span><span><i style="background:#60a5fa"></i>조금 그늘</span><span><i style="background:var(--sun)"></i>햇볕 구간</span><span><i style="background:repeating-linear-gradient(90deg,#9ca3af 0 4px,transparent 4px 7px)"></i>최단 경로</span></div>
       <div id="navBtns"></div>
       <details id="stepBox"><summary>갈림길 안내 전체 보기</summary><ol class="steps" id="steps"></ol></details>
@@ -177,7 +178,7 @@ footer a{color:#6b7280}
 
   <footer>
     폭염 위험 단계는 서울 250m 격자별 고령자 폭염 취약성 지수(노출·민감도·적응역량, 범주 간 가중치는 Kwon et al. 2020 AHP, 범주 안은 같은 가중치)를 서울 안에서 5단계로 나눈 값이에요. 실제 기온이 아니라 동네의 상대적인 취약함을 뜻해요.<br>
-    그늘길은 서울 보행 네트워크(경사 보정)에 건물·가로수·그늘막 그림자(8월 1일 해 위치)를 더해, 햇볕 구간을 1.163배 멀게 느낀다고 보고 가장 덜 힘든 길을 고른 거예요. 걷는 시간은 분당 60m로 어림했어요. 카카오맵 길찾기는 출발·도착만 받아 자기 기준 최단 경로를 다시 계산해서, 이 그늘길과 다를 수 있어요.<br>
+    그늘길은 서울 보행 네트워크(경사 보정)에 건물·가로수·그늘막 그림자(8월 1일 해 위치)를 더해, 햇볕 구간을 1.163배 멀게 느낀다고 보고(싱가포르 보행자 실측: 그늘 거리는 햇볕 거리의 0.86배로 느낌, Melnikov 외 2022 Scientific Reports) 가장 덜 힘든 길을 고른 거예요. 걷는 시간은 분당 60m로 어림했어요. 카카오맵 길찾기는 출발·도착만 받아 자기 기준 최단 경로를 다시 계산해서, 이 그늘길과 다를 수 있어요.<br>
     자료: 행정안전부 무더위쉼터, 서울시 도시계획 공원·녹지, 기상청 체감온도(2026년 7~8월 평균), 통계청 인구 · 운영시간은 바뀔 수 있으니 방문 전 확인하세요.<br>
     <a href="https://seoul-climate-blindspot.tracyandjuhee1.workers.dev" target="_blank" rel="noopener">분석 자료 전체 보기 (기후위기의 사각지대)</a>
   </footer>
@@ -278,8 +279,34 @@ function kakaoReady(){ if(!KAKAO_OK) return Promise.resolve(false); if(kLoading)
 const shCol=t=>t>=.5?'#1d4ed8':t>=.2?'#60a5fa':'#ef4444';
 function routeRuns(G,R,sk){ const runs=[]; for(const [u,v,k] of R.path){ const t=sk<0?0:G.E[k][4+sk]/100, c=sk<0?'#6b7280':shCol(t), a=[G.LA[u],G.LO[u]], b=[G.LA[v],G.LO[v]]; const l=runs[runs.length-1]; if(l&&l.c===c) l.p.push(b); else runs.push({c,p:[a,b]}); } return runs; }
 let kmap=null, kov=[], userOv=null;
-function drawMap(){ if(!S.G||!S.R) return; kakaoReady().then(ok=>{ if(ok&&window.kakao&&kakao.maps.Map) drawKakao(); else { $('kmap').classList.add('hide'); drawCanvas(); } }); }
-function drawKakao(){ const K=kakao.maps, el=$('kmap'); el.classList.remove('hide'); $('cv').classList.add('hide');
+// 지도 종류: kakao(기본) → 카카오가 안 뜨면 osm(OpenStreetMap) → 그것도 안 되면 canvas(그림 지도)
+let mapKind=null, mapPref=(()=>{ try{ return localStorage.getItem('hp_map')||''; }catch(e){ return ''; } })(), kCheck=null;
+function setMapPref(v){ mapPref=v; try{ localStorage.setItem('hp_map',v); }catch(e){} }
+function showOnly(id){ ['kmap','lmap','cv'].forEach(x=>$(x).classList.toggle('hide',x!==id)); }
+function swapBtn(){ const b=$('mapSwap'); b.classList.remove('hide'); b.textContent=mapKind==='kakao'?'🗺 지도가 안 보이면: 다른 지도로':mapKind==='osm'&&KAKAO_OK?'🗺 카카오 지도로 보기':''; b.classList.toggle('hide',!b.textContent);
+  b.onclick=()=>{ setMapPref(mapKind==='kakao'?'osm':'kakao'); drawMap(); }; }
+function drawMap(){ if(!S.G||!S.R) return; clearTimeout(kCheck);
+  const osm=()=>leafletReady().then(ok=>{ if(ok){ mapKind='osm'; drawLeaflet(); } else { mapKind='canvas'; showOnly('cv'); drawCanvas(); } swapBtn(); });
+  if(mapPref==='osm'||!KAKAO_OK){ osm(); return; }
+  kakaoReady().then(ok=>{ if(ok&&window.kakao&&kakao.maps.Map){ try{ mapKind='kakao'; drawKakao(); swapBtn();
+        // 카카오 지도 조각 그림이 4초 안에 하나도 안 뜨면 (도메인 미등록·회사망 차단 등) OpenStreetMap으로 바꿔요
+        kCheck=setTimeout(()=>{ if(mapKind!=='kakao') return; const im=[...$('kmap').querySelectorAll('img')]; if(!im.some(i=>i.complete&&i.naturalWidth>1)){ toast('카카오 지도를 불러오지 못해 다른 지도로 보여 드려요.'); osm(); } },4500); return; }catch(e){ console.warn(e); } }
+    osm(); }); }
+let lLoading=null, lmap=null, lLayer=null, lUser=null;
+function leafletReady(){ if(window.L&&L.map) return Promise.resolve(true); if(lLoading) return lLoading;
+  lLoading=new Promise(res=>{ const ln=document.createElement('link'); ln.rel='stylesheet'; ln.href='lib/leaflet.css'; document.head.appendChild(ln);
+    const sc=document.createElement('script'); sc.src='lib/leaflet.js'; sc.onload=()=>res(!!(window.L&&L.map)); sc.onerror=()=>res(false); document.head.appendChild(sc); setTimeout(()=>res(!!(window.L&&L.map)),6000); }); return lLoading; }
+function drawLeaflet(){ showOnly('lmap'); const G=S.G;
+  if(!lmap){ lmap=L.map('lmap',{zoomControl:true,attributionControl:true}); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(lmap); lLayer=L.layerGroup().addTo(lmap); }
+  lLayer.clearLayers(); const pts=[[S.la,S.lo],S.goal.p];
+  if(S.Rs&&S.Rs.key!==S.R.key) L.polyline(S.Rs.path.map(([u])=>[G.LA[u],G.LO[u]]).concat([[G.LA[S.Rs.path.at(-1)[1]],G.LO[S.Rs.path.at(-1)[1]]]]),{color:'#6b7280',weight:4,opacity:.8,dashArray:'6 6'}).addTo(lLayer);
+  routeRuns(G,S.R,S.sk).forEach(r=>{ r.p.forEach(x=>pts.push(x)); L.polyline(r.p,{color:r.c,weight:7,opacity:.95}).addTo(lLayer); });
+  const pin=(p,txt,bg)=>L.marker(p,{interactive:false,icon:L.divIcon({className:'',html:`<div style="transform:translate(-50%,-130%);display:inline-block;background:${bg};color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${txt}</div>`,iconSize:[0,0]})}).addTo(lLayer);
+  pin([S.la,S.lo],'🏠 출발','#1f2328'); pin(S.goal.p,S.dest==='sh'?'❄️ 쉼터':'🌳 공원',S.dest==='sh'?'#c2410c':'#047857');
+  lmap.invalidateSize(); lmap.fitBounds(L.latLngBounds(pts),{padding:[30,30]}); lUser=null; drawUserLeaflet(); }
+function drawUserLeaflet(){ if(!lmap||!S.user) return; if(!lUser) lUser=L.circleMarker(S.user,{radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1}).addTo(lLayer); lUser.setLatLng(S.user); if(S.follow) lmap.panTo(S.user); }
+function drawUser(){ if(mapKind==='kakao') drawUserKakao(); else if(mapKind==='osm') drawUserLeaflet(); else drawCanvas(); }
+function drawKakao(){ const K=kakao.maps, el=$('kmap'); showOnly('kmap');
   if(!kmap) kmap=new K.Map(el,{center:new K.LatLng(S.la,S.lo),level:4}); kov.forEach(o=>o.setMap(null)); kov=[];
   const LL=p=>new K.LatLng(p[0],p[1]), b=new K.LatLngBounds(), G=S.G;
   if(S.Rs&&S.Rs.key!==S.R.key) kov.push(new K.Polyline({map:kmap,path:S.Rs.path.map(([u])=>LL([G.LA[u],G.LO[u]])).concat([LL([G.LA[S.Rs.path.at(-1)[1]],G.LO[S.Rs.path.at(-1)[1]]])]),strokeWeight:4,strokeColor:'#6b7280',strokeOpacity:.8,strokeStyle:'shortdash'}));
@@ -313,7 +340,7 @@ function goalOf(t){ if(t.kind==='sh'){ const s=SHELTERS[t.i]; return {name:s[0],
 
 async function computeRoute(){ const T=clock(); sk=sunKey(T.h); S.sk=sk; $('routeMain').innerHTML='<p class="loading">그늘길을 찾는 중…</p>'; $('navBtns').innerHTML=''; $('steps').innerHTML='';
   if(!S.G) S.G=await buildGraph(S.la,S.lo); const G=S.G;
-  if(!G){ $('routeMain').innerHTML='<p class="meta">길 자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'; return; }
+  if(!G){ $('routeMain').innerHTML=location.protocol==='file:'?'<p class="meta" style="color:#b91c1c">파일로 열어서 길 자료를 못 불러왔어요. <a href="https://heat-prescription.tracyandjuhee1.workers.dev/">heat-prescription.tracyandjuhee1.workers.dev</a> 주소로 열어 주세요.</p>':'<p class="meta">길 자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'; $('mapbox').classList.add('hide'); return; }
   const [src,snap]=nearestNode(G,S.la,S.lo); if(src<0||snap>250){ $('routeMain').innerHTML='<p class="meta">근처에 걸어갈 수 있는 길 자료가 없어요.</p>'; return; }
   let tg, all=null, note=''; if(S.forced) tg=forcedTargets(G,T); else if(S.dest==='sh'){ const r=targetsShelter(G,T); tg=r.tg; all=r.all; } else tg=targetsPark(G);
   const RE=S.forced?REACH*1.5:REACH; let R=dijkstra(G,src,snap,tg,sk,sk<0?0:ALPHA,RE);
@@ -361,7 +388,7 @@ function onPos(la,lo){ S.user=[la,lo]; const pr=project(la,lo), total=S.cum.at(-
   else nav.innerHTML=`<div class="big">${t[0]} ${s.turn==='arrive'?`${fmt(toTurn)}m 앞 도착`:`${fmt(toTurn)}m 앞에서 ${t[1]}`}</div><div class="small">남은 거리 ${fmt(r10(left))}m · 약 ${mins(left)}분${here?' · '+here:''}</div>${pr.d>40?`<div class="warn">경로에서 ${fmt(r10(pr.d))}m 벗어났어요. <button class="btn sec small" id="reroute" style="margin-left:6px">여기서 다시 찾기</button></div>`:''}<div class="row"><button class="btn sec" id="navStop">안내 끝내기</button></div>`;
   if($('navStop')) $('navStop').onclick=stopNav; if($('reroute')) $('reroute').onclick=()=>{ stopNav(); go(la,lo,'지금 내 위치',false); };
   document.querySelectorAll('#steps li').forEach(li=>li.classList.toggle('now',+li.dataset.s===k));
-  if(kmap) drawUserKakao(); else drawCanvas(); }
+  drawUser(); }
 function startNav(){ if(!navigator.geolocation){ toast('이 휴대폰에서는 위치를 쓸 수 없어요. 걷기 미리보기를 눌러 보세요.'); return; } stopNav();
   $('nav').classList.remove('hide'); $('nav').innerHTML='<div class="big">📍 위치를 찾는 중…</div><div class="small">휴대폰 위치 권한을 허용해 주세요.</div>';
   try{ S.watch=navigator.geolocation.watchPosition(p=>onPos(p.coords.latitude,p.coords.longitude),()=>{ stopNav(); toast('위치를 쓸 수 없어요. 걷기 미리보기로 길을 익혀 보세요.'); },{enableHighAccuracy:true,maximumAge:3000,timeout:15000}); }catch(e){ stopNav(); toast('위치를 쓸 수 없어요.'); }
@@ -370,7 +397,7 @@ function startSim(){ stopNav(); const total=S.cum.at(-1); let along=0; $('stepBo
   const at=x=>{ for(let i=1;i<S.pts.length;i++) if(x<=S.cum[i]){ const f=(x-S.cum[i-1])/Math.max(S.cum[i]-S.cum[i-1],1e-6); return [S.pts[i-1][0]+f*(S.pts[i][0]-S.pts[i-1][0]),S.pts[i-1][1]+f*(S.pts[i][1]-S.pts[i-1][1])]; } return S.pts.at(-1); };
   onPos(...at(0)); $('nav').scrollIntoView({behavior:'smooth',block:'start'});
   S.sim=setInterval(()=>{ along=Math.min(total,along+Math.max(12,total/40)); onPos(...at(along)); if(along>=total){ clearInterval(S.sim); S.sim=null; } },700); }
-function stopNav(){ if(S.watch!=null){ try{ navigator.geolocation.clearWatch(S.watch); }catch(e){} S.watch=null; } if(S.sim){ clearInterval(S.sim); S.sim=null; } S.user=null; $('nav').classList.add('hide'); document.querySelectorAll('#steps li.now').forEach(li=>li.classList.remove('now')); if(userOv) userOv.setMap(null); if(S.R&&!kmap) drawCanvas(); }
+function stopNav(){ if(S.watch!=null){ try{ navigator.geolocation.clearWatch(S.watch); }catch(e){} S.watch=null; } if(S.sim){ clearInterval(S.sim); S.sim=null; } S.user=null; $('nav').classList.add('hide'); document.querySelectorAll('#steps li.now').forEach(li=>li.classList.remove('now')); if(userOv) userOv.setMap(null); if(lUser){ lUser.remove(); lUser=null; } if(S.R&&mapKind==='canvas') drawCanvas(); }
 
 // ===== 행동 수칙 =====
 function renderTips(){ const c=CELLS[S.ci], g=c[2], bits=c[3], T=clock(), tips=[];
@@ -424,6 +451,7 @@ function search(){ const q=$('q').value.trim(), ul=$('res'); if(!q){ ul.innerHTM
 $('go').onclick=search; $('q').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('q').blur(); search(); } });
 document.querySelectorAll('[data-ex]').forEach(a=>a.onclick=e=>{ e.preventDefault(); const [x,y,n]=a.dataset.ex.split(','); go(+x,+y,n); });
 if(!KAKAO_OK){ $('q').placeholder='동 이름 (예: 불광동, 창신동)'; $('me').classList.add('hide'); }
+if(location.protocol==='file:') $('fileWarn').classList.remove('hide');
 $('me').onclick=()=>{ if(!navigator.geolocation){ toast('이 휴대폰에서는 위치를 쓸 수 없어요. 주소로 찾아 주세요.'); return; }
   $('me').textContent='📍 위치 찾는 중…';
   navigator.geolocation.getCurrentPosition(p=>{ $('me').textContent='📍 지금 내 위치로 보기'; go(p.coords.latitude,p.coords.longitude,'지금 내 위치'); },
@@ -432,7 +460,7 @@ $('again').onclick=e=>{ e.preventDefault(); stopNav(); $('q').value=''; $('q').f
 $('share').onclick=async()=>{ const url=location.href, text=`${S.label?S.label+' ':''}폭염처방전이에요. 가장 가까운 쉼터까지 그늘길과 오늘 지킬 일을 확인해 보세요.`;
   if(navigator.share){ try{ await navigator.share({title:'내 손 안의 폭염처방전',text,url}); return; }catch(e){ return; } } $('copy').click(); };
 $('copy').onclick=async()=>{ try{ await navigator.clipboard.writeText(location.href); toast('링크를 복사했어요. 카카오톡에 붙여 넣어 보내 주세요.'); }catch(e){ toast('복사가 막혀 있어요. 주소창의 링크를 길게 눌러 복사해 주세요.'); } };
-new ResizeObserver(()=>{ if(S.R&&!kmap&&!$('cv').classList.contains('hide')) drawCanvas(); }).observe($('mapbox'));
+new ResizeObserver(()=>{ if(S.R&&mapKind==='canvas'&&!$('cv').classList.contains('hide')) drawCanvas(); if(lmap&&mapKind==='osm') lmap.invalidateSize(); if(kmap&&mapKind==='kakao') kmap.relayout(); }).observe($('mapbox'));
 { const u=new URLSearchParams(location.search), at=u.get('at'); if(at){ const [a,b]=at.split(',').map(Number); if(isFinite(a)&&isFinite(b)) go(a,b,u.get('n')||'공유받은 위치',false); } }
 }
 </script>

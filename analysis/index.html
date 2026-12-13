@@ -155,8 +155,10 @@ details summary{cursor:pointer;font-weight:700}
 </div>
 <!-- ===== 공무원 ===== -->
 <div id="off" class="hide">
+ <div class="sec" id="offRx" style="background:#f0fdf4;border-left:4px solid #16a34a"></div>
  <div class="sec"><h2><span class="step">1</span>우선순위 동</h2>
   <div class="row"><select id="selGu"></select><select id="selDong"></select><button class="btn" id="btnSeoul">서울 전체</button></div>
+  <div class="row"><input id="offQ" placeholder="주소·건물 이름으로 찾기 (카카오)" style="flex:1;min-width:0;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px"><button class="btn" id="offQGo">찾기</button></div><ul class="list" id="offQRes"></ul>
   <div class="row"><label>가중치</label><div class="seg wSeg"><button data-w="eq">동일</button><button data-w="ahp" class="on">AHP</button><button data-w="pca">PCA</button></div></div>
   <div class="note" id="topNote"></div>
   <ul class="list" id="topList" style="margin-top:6px;max-height:380px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:0 8px"></ul>
@@ -393,11 +395,9 @@ const REASONS={day:'낮에 쉴 곳이 없어요',night:'저녁에 갈 곳이 없
 
 // ===== 지도 =====
 const map=L.map('map',{preferCanvas:true}).setView([37.56,126.98],11);
-const BASES={'CARTO 밝은 지도':L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap contributors, © CARTO'}),
- 'CARTO 컬러 지도':L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap contributors, © CARTO'}),
- 'OpenStreetMap':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}),
+const BASES={'OpenStreetMap':L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}),
  'Esri 위성 사진':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}),'배경 없음':L.layerGroup()};
-let bn='CARTO 밝은 지도';try{const b=localStorage.getItem('hv_base');if(b&&BASES[b])bn=b}catch(e){} BASES[bn].addTo(map);
+let bn='OpenStreetMap';try{const b=localStorage.getItem('hv_base');if(b&&BASES[b])bn=b}catch(e){} BASES[bn].addTo(map);
 L.control.layers(BASES,null,{position:'topleft'}).addTo(map); map.on('baselayerchange',e=>{try{localStorage.setItem('hv_base',e.name)}catch(_){}});
 const rend=L.canvas({padding:.3});
 const cellRects=[]; for(let i=0;i<NC;i++){ const r=L.rectangle([[BOX[i*4],BOX[i*4+1]],[BOX[i*4+2],BOX[i*4+3]]],{renderer:rend,weight:0,fillOpacity:.5,fillColor:'#ddd'}); r.on('click',e=>onCellClick(i,e)); r.addTo(map); cellRects.push(r); }
@@ -528,7 +528,7 @@ function diag(){ const el=document.getElementById('diag'); if(st.dong<0){ el.inn
   el.innerHTML=s; }
 // ===== 처방 목록 =====
 function actList(){ const rows=[];
-  st.added.forEach((a,n)=>rows.push(`<li><span><b>${n+1}.</b> ${a.kind==='smart'?'스마트쉼터'+(a.bus?' ('+a.bus+')':''):'무더위쉼터'} · ${a.dong}</span><span><button class="x" data-a="${n}">×</button></span></li>`));
+  st.added.forEach((a,n)=>rows.push(`<li><span><b>${n+1}.</b> ${a.kind==='smart'?'스마트쉼터'+(a.bus?' ('+a.bus+')':''):'무더위쉼터'} · ${a.dong} <span class="note"><a href="${kakaoRvUrl(a.la,a.lo)}" target="_blank" rel="noopener">로드뷰</a></span></span><span><button class="x" data-a="${n}">×</button></span></li>`));
   if(st.trees.size){ const tl=[...st.trees]; const tot=tl.reduce((a,e)=>a+EL[e],0); rows.push(`<li><span>🌳 가로수 총 <b>${fmt(tot)}m</b> (링크 ${tl.length}개)</span><span><button class="x" data-c="trees" title="가로수 모두 지우기">모두 ×</button></span></li>`);
     rows.push(`<li style="display:block;padding:0"><div style="max-height:150px;overflow-y:auto;padding-left:14px">${tl.map((e,n)=>`<div style="display:flex;justify-content:space-between;padding:2px 0" data-te="${e}"><span class="note">링크 ${n+1} · ${fmt(EL[e])}m</span><button class="x" data-t="${e}">×</button></div>`).join('')}</div></li>`); }
   if(st.canopy.size) rows.push(`<li><span>⛱ 그늘막 ${[...st.canopy.values()].reduce((a,b)=>a+b,0)}개</span><span><button class="x" data-c="canopy">×</button></span></li>`);
@@ -547,7 +547,7 @@ function actList(){ const rows=[];
   document.querySelectorAll('#actList [data-e]').forEach(b=>b.onclick=()=>act(()=>st.ext.delete(+b.dataset.e),'연장 운영을 지웠어요'));
 }
 // ===== 갱신 =====
-function refresh(){ drawShelters(); drawGap(); drawAdded(); drawRouteShade(); drawBus(); drawBld(); drawCand(); drawReach(); drawZone(); hud(); topList(); diag(); actList(); if(st.tab==='cit') renderCitizen(); }
+function refresh(){ drawShelters(); drawGap(); drawAdded(); drawRouteShade(); drawBus(); drawBld(); drawCand(); drawReach(); drawZone(); hud(); topList(); diag(); actList(); if(st.tab==='off'&&!offRxBusy) offRxCard(); if(st.tab==='cit') renderCitizen(); }
 function mdAvg(j,md){ let s=0,w=0; for(let k=0;k<NS;k++){ if(j>=0&&subDong[k]!==j) continue; const x=Math.min(md[k],3000); if(isFinite(x)){ s+=W[k]*x; w+=W[k]; } } return w>0?s/w:NaN; }
 function act(fn,label){ const j=st.dong, g0=g1Stats(j), u0=j>=0?cur.unc[j]:cur.tot, s0=j>=0?sunAvg(j,RAWc):NaN, c0=st.ext.size||st.time===18||st.mode==='ext'?cov18(j).n1:null, d0=mdAvg(j,MD14C), Hb=HC[st.w].slice(), ab0=absStats(j);
   fn(); recompute(); paintCells(); refresh();
@@ -560,13 +560,13 @@ function act(fn,label){ const j=st.dong, g0=g1Stats(j), u0=j>=0?cur.unc[j]:cur.t
   if(isFinite(s0)&&isFinite(s1)&&Math.abs(s1-s0)>=0.0005) parts.push(`다니는 길 햇볕 비율 <b>${s1<s0?'▼':'▲'} ${(Math.abs(s1-s0)*100).toFixed(1)}%p</b>`);
   { const ab1=absStats(j); if(ab0&&ab1){ if(Math.abs(ab1.s1-ab0.s1)>=1) parts.push(`다니는 길 햇볕 구간 <b>${ab1.s1<ab0.s1?'▼':'▲'} ${fmt(Math.abs(ab1.s1-ab0.s1))}m</b> (${fmt(ab0.s1)}→${fmt(ab1.s1)}m)`); if(Math.abs(ab1.r1-ab0.r1)>=1) parts.push(`노후 저층 지붕 <b>${ab1.r1<ab0.r1?'▼':'▲'} ${fmt(Math.abs(ab1.r1-ab0.r1))}㎡</b>`); if(Math.abs(ab1.g-ab0.g)>=1) parts.push(`조성 녹지 <b>${ab1.g>ab0.g?'▲':'▼'} ${fmt(Math.abs(ab1.g-ab0.g))}㎡</b>`); } }
   if(c0!=null){ const c1=cov18(j).n1; if(Math.abs(c1-c0)>=0.5) parts.push(`18시 쉼터 닿는 어르신 <b>${c1>c0?'▲':'▼'} ${fmt(Math.abs(c1-c0))}명</b>`); }
-  toast(`${label} → ${where}: ${parts.join(' · ')||'변화 없음'}`); }
+  toast(`${label} → ${where}: ${parts.join(' · ')||(st.mode==='ext'?'처방은 들어갔지만 숫자는 그대로예요. 이 쉼터 10분 거리 어르신은 18시에도 이미 다른 열린 쉼터가 있어요. 오른쪽 "이 동의 최적 위치 보기"로 효과 있는 쉼터를 찾아 보세요.':'변화 없음')}`); }
 function toast(t){const e=document.getElementById('toast');e.innerHTML=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),5000)}
 // ===== 클릭 =====
 function selectDong(j,fly){ const changed=j!==st.dong; st.dong=j; st.reach=null; if(changed){ st.pcell=-1; lastCell=-1; drawPcell(); gsSel=null; const gb=document.getElementById('gSlider'); if(gb) gb.classList.add('hide'); } optLayer.clearLayers(); syncSelects(); drawSel(); drawNet();
   if(fly&&j>=0) map.fitBounds(L.latLngBounds(DONG[j][2].flat()),{padding:[40,40],maxZoom:16}); if(j<0) map.setView([37.56,126.98],11);
   recompute(); paintCells(); refresh();
-  if(changed&&j>=0&&st.tab==='off') setTimeout(()=>{ const d=document.getElementById('diag'); document.getElementById('panel').scrollTo({top:d.offsetTop-8,behavior:'smooth'}); },50); }
+  if(changed&&j>=0&&st.tab==='off') setTimeout(()=>{ document.getElementById('panel').scrollTo({top:0,behavior:'smooth'}); },50); }
 function cellPopup(i,e){ const r=j=>RAWc[i*9+j], H=HCUR(), g=gradeM(H[i],st.w), zs=[...CE.zsh.slice(i*9,i*9+9)].map((x,q)=>[x,J.zcat[q]]).filter(x=>x[0]>=10).sort((a,b)=>b[0]-a[0]).map(([x,c])=>ZLAB[c]+' '+x+'%').join(', ');
   const nn=j=>nz(i,j).toFixed(2), w=WM[st.w];
   L.popup({maxWidth:340}).setLatLng(e.latlng).setContent(`<b>${DONG[cDong[i]]?DONG[cDong[i]][0]+' '+DONG[cDong[i]][1]:''}</b> · 250m 칸 ${CE.id[i]}<br>
@@ -584,7 +584,7 @@ map.on('click',e=>{ const la=e.latlng.lat, lo=e.latlng.lng; if(st.tab==='data') 
   if(st.tab==='cit'){ const j=dongAt(la,lo); if(j>=0&&j!==st.dong){ st.dong=j; syncSelects(); drawSel(); drawNet(); } setHome(la,lo,false); renderCitizen(); return; }
   const inBox=st.dong>=0&&(()=>{ const [a,b,c,d]=dongBox(st.dong); return la>=a&&la<=b&&lo>=c&&lo<=d; })();
   const jc=dongAt(la,lo); if(st.dong<0){ if(jc>=0){ selectDong(jc,true); if(st.mode!=='none') toast(`${DONG[jc][1]}을(를) 골랐어요. 이제 동 안을 누르면 처방이 들어가요.`); } return; }
-  if(jc!==st.dong&&st.mode!=='none'&&!(st.mode==='roof'&&roofAt(la,lo)>=0)){ toast('고른 동 안을 눌러 주세요. 다른 동은 오른쪽 순위 목록이나 구·동 선택에서 바꿔요.'); return; }
+  if(jc!==st.dong&&st.mode!=='none'&&st.mode!=='ext'&&st.mode!=='open'&&!(st.mode==='roof'&&roofAt(la,lo)>=0)){ toast('고른 동 안을 눌러 주세요. 다른 동은 오른쪽 순위 목록이나 구·동 선택에서 바꿔요.'); return; }
   if(st.mode==='tree'||st.mode==='canopy'){ const e_=nearestRouteEdge(la,lo); if(e_<0){ toast('색칠된 길(이 동 어르신이 걸어서 600m 안에 쓰는 길)을 눌러 주세요.'); return; }
     if(st.mode==='tree'){ if(NOTREE[e_]&&!st.trees.has(e_)){ toast(NOTREE[e_]&2?'아파트 단지·대형 시설 안 길이라 가로수를 심을 수 없어요 (사유지).':'건물 안·횡단보도·육교·고가·교량·터널·공원 안 길이라 가로수를 심을 수 없어요.'); return; } act(()=>{ st.trees.has(e_)?st.trees.delete(e_):st.trees.add(e_); },'가로수'); } else act(()=>{ const c=st.canopy.get(e_)||0; if(c>=3) st.canopy.delete(e_); else st.canopy.set(e_,c+1); },'그늘막'); return; }
   if(st.mode==='roof'){ let best=roofAt(la,lo),bd=best>=0?0:40; for(let i=0;i<NC;i++){ if(cDong[i]!==st.dong) continue; for(const b of cellBld[i]){ const d=mDist(la,lo,BLD.la[b],BLD.lo[b]); if(d<bd){bd=d;best=b;} } }
@@ -594,7 +594,7 @@ map.on('click',e=>{ const la=e.latlng.lat, lo=e.latlng.lng; if(st.tab==='data') 
     const ef=greenEffect(best); if(!ef.ok){ toast('이 후보지는 보행 네트워크와 이어지지 않아 계산할 수 없어요.'); return; }
     if(!st.greens.some(g=>g.q===best.q)){ const w=greenGain(best,ef,null).w; act(()=>st.greens.push({q:best.q,kind:best.kind,la:best.la,lo:best.lo,add:best.add,ef,w}),`녹지 조성 ${fmt(best.add)}㎡ (녹지 접근 개선: 걸어서 600m 안 녹지가 늘어나는 어르신 약 ${fmt(w)}명) · 아래 슬라이더로 면적을 바꿔 보세요`); }
     gsOpen(best); return; }
-  if(st.mode==='ext'){ toast('연장 운영은 공공시설 쉼터(청록 점)를 눌러 주세요.'); return; }
+  if(st.mode==='ext'){ const tol=Math.max(40,22*156543*Math.cos(la*Math.PI/180)/Math.pow(2,map.getZoom())); let best=-1,bd=tol; SH.forEach((s_,i)=>{ if(s_.t!=='p') return; const d=mDist(la,lo,s_.la,s_.lo); if(d<bd){bd=d;best=i;} }); if(best<0){ toast('연장 운영은 공공시설 쉼터(청록 점) 가까이를 눌러 주세요. 18시에는 닫힌 쉼터가 속이 빈 원으로 보여요.'); return; } onShelter(best); return; }
   if(st.mode==='open'){ let best=-1,bd=40; SH.forEach((s_,i)=>{ if(s_.t!=='m') return; const d=mDist(la,lo,s_.la,s_.lo); if(d<bd){bd=d;best=i;} }); if(best<0){ toast('경로당 개방은 회색 점(회원 이용 경로당) 가까이를 눌러 주세요. 확대하면 잘 보여요.'); return; } onShelter(best); return; }
   if(st.mode!=='add'&&st.mode!=='smart') return;
   let p={la,lo,bus:''}; if(st.mode==='smart'){ const [bi,bd]=nearestBus(la,lo); if(bi<0||bd>80){ toast('스마트쉼터는 버스정류장 80m 안에만 놓을 수 있어요. 확대하면 정류장(네모)이 보여요.'); return; } p={la:BUS[bi][1],lo:BUS[bi][2],bus:BUS[bi][0]}; }
@@ -608,11 +608,11 @@ function roofAt(la,lo){ const D=CS.data; if(!D||CS.j!==st.dong) return -1; const
   return -1; }
 function onShelter(i){ if(st.tab==='cit') return; if(st.tab==='data'){ const s=SH[i]; L.popup().setLatLng([s.la,s.lo]).setContent(`<b>${s.n}</b><br>${s.k}${s.t==='m'?' · 회원 이용 시설 (계산 제외)':''}`).openOn(map); return; } const s=SH[i];
   if(st.mode==='open'){ if(s.t!=='m'){ toast('경로당 개방은 회색 점(회원 이용 경로당)만 할 수 있어요.'); return; } act(()=>{ if(st.open.has(i)) st.open.delete(i); else st.open.set(i,mCatch(i)); },`${s.n} 누구나 이용`); return; }
-  if(st.mode==='ext'){ if(s.t!=='p'){ toast('연장 운영은 공공시설 쉼터만 할 수 있어요 (청록 점).'); return; } act(()=>{ st.ext.has(i)?st.ext.delete(i):st.ext.add(i); },`${s.n} 21시까지 연장`); return; }
+  if(st.mode==='ext'){ if(s.t!=='p'){ toast('연장 운영은 공공시설 쉼터만 할 수 있어요 (청록 점).'); return; } if(!st.ext.has(i)&&openAt(s,2,18)&&openAt(s,2,20.5)){ toast(`${s.n}은(는) 이미 평일 저녁에도 열어서 연장할 필요가 없어요. 18시에 닫는 쉼터(속이 빈 청록 원)를 눌러 보세요.`); return; } act(()=>{ st.ext.has(i)?st.ext.delete(i):st.ext.add(i); },`${s.n} 21시까지 연장`); return; }
   if(s.t==='m'){ L.popup().setLatLng([s.la,s.lo]).setContent(`<b>${s.n}</b><br>회원 이용 시설이라 계산에서 빠져 있어요.`).openOn(map); return; }
   const c=catchment([[shNode[i],shSnap[i]]],1000,false); st.reach={nd:c.nd}; drawReach();
   let n=0; for(let j=0;j<c.K.length;j++) if(c.D[j]<=st.r) n+=W[c.K[j]];
-  L.popup().setLatLng([s.la,s.lo]).setContent(`<b>${s.n}</b><br>${s.k} · 평일 ${st.time}시 ${shOpen(i,st.time,userState())?'운영 중':'닫힘'}<br>${s.s.map(([m,a,b])=>'월화수목금토일'.split('').filter((_,k)=>m>>k&1).join('')+' '+a+'~'+b+'시').join(', ')||'운영 시간 정보 없음 (평일 9~18시로 가정)'}<br>주황 선 = 걸어서 ${minOf(st.r)} (경사 반영) · 그 안 어르신 약 <b>${fmt(n)}명</b><br><button class="btn" id="rmSh" style="margin-top:6px">${st.removed.has(i)?'다시 켜기':'이 쉼터가 문을 닫으면? (빼 보기)'}</button>`).openOn(map);
+  L.popup().setLatLng([s.la,s.lo]).setContent(`<b>${s.n}</b><br>${s.k} · 평일 ${st.time}시 ${shOpen(i,st.time,userState())?'운영 중':'닫힘'}<br>${s.s.map(([m,a,b])=>'월화수목금토일'.split('').filter((_,k)=>m>>k&1).join('')+' '+a+'~'+b+'시').join(', ')||'운영 시간 정보 없음 (평일 9~18시로 가정)'}<br>주황 선 = 걸어서 ${minOf(st.r)} (경사 반영) · 그 안 어르신 약 <b>${fmt(n)}명</b><br>현장 확인: ${kLinks(s.n,s.la,s.lo)}<br><button class="btn" id="rmSh" style="margin-top:6px">${st.removed.has(i)?'다시 켜기':'이 쉼터가 문을 닫으면? (빼 보기)'}</button>`).openOn(map);
   const rb=document.getElementById('rmSh'); if(rb) rb.onclick=()=>{ map.closePopup(); act(()=>{ st.removed.has(i)?st.removed.delete(i):st.removed.add(i); },`${s.n} ${st.removed.has(i)?'다시 켜기':'문을 닫으면'}`); }; }
 // ===== 최적 위치 =====
 function optShelter(){ const j=st.dong, R=DONG[j][2], bb=L.latLngBounds(R.flat()), k=Math.max(1,st.budget), r=st.r, md=minDist(userState(),st.time);
@@ -639,7 +639,7 @@ function optExt(){ const j=st.dong, [a,b,c,d]=dongBox(j), md=minDist(userState()
   out.sort((p,q)=>q[0]-p[0]); const top=out.slice(0,Math.max(1,st.budget)); return [top.map(([_,i])=>[SH[i].la,SH[i].lo]),top.length?`연장 운영: 18시에 쉼터가 비는 어르신이 많이 닿는 공공시설 ${top.length}곳 (약 ${fmt(top.reduce((s,x)=>s+x[0],0))}명, 겹침 포함)`:'연장 운영: 이 동 근처 공공시설 쉼터는 이미 18시 이후에도 열려 있거나, 연장해도 새로 닿는 어르신이 없어요. 18시 공백은 은행 등 민간 쉼터가 닫혀서 생겨요'];}
 function optimize(){ if(st.dong<0){ toast('먼저 동을 골라 주세요'); return; }
   const f={none:()=>[[],'처방을 먼저 고르세요'],add:optShelter,smart:optSmart,tree:()=>optWalk('tree'),canopy:()=>optWalk('canopy'),roof:optRoof,green:optGreen,ext:optExt,open:optOpen}[st.mode];
-  const [pts,msg]=f(); optLayer.clearLayers(); pts.forEach(([la,lo,lb])=>{ const m=L.circleMarker([la,lo],{radius:14,color:'#111',weight:2.5,dashArray:'4 3',fill:!!lb,fillOpacity:0,interactive:!!lb}); if(lb) m.bindTooltip(lb); m.addTo(optLayer); });
+  const [pts,msg]=f(); optLayer.clearLayers(); pts.forEach(([la,lo,lb])=>{ const m=L.circleMarker([la,lo],{radius:14,color:'#111',weight:2.5,dashArray:'4 3',fill:true,fillOpacity:0,interactive:true}); if(lb) m.bindTooltip(lb); m.bindPopup(`<b>최적 위치</b>${lb?'<br>'+lb:''}<br>현장 확인: ${kLinks('최적 위치',la,lo)}`); m.addTo(optLayer); });
   if(pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.5),{maxZoom:17}); toast(pts.length?`${DONG[st.dong][1]} 최적 위치(점선 원) · ${msg}. 점선 원 근처를 눌러 직접 넣어 보세요.`:`${DONG[st.dong][1]} · ${msg}`); }
 
 // ===== 녹지 조성 면적 슬라이더 =====
@@ -814,7 +814,7 @@ function routeToPark(src,s0,hour,q){ for(const u of touched) dist[u]=Infinity; t
   let len=s0, shd=0; for(const [,,e] of path){ len+=EL[e]; shd+=EL[e]*cShade(e,hour); } return {q,path,len,shd}; }
 function nearParks(n0,snap){ const settled=dijkstraM([[n0,snap]],900,true); const best=new Map(); for(const u of settled){ const a=nodePark.get(u); if(!a) continue; for(const q of a){ if(!best.has(q)||dist[u]<best.get(q)) best.set(q,dist[u]); } } return [...best.entries()].sort((a,b)=>a[1]-b[1]); }
 function setHome(la,lo,example){ const [n,snap]=nearestNode(la,lo); if(n<0||snap>200){ toast('근처에 보행 네트워크가 없어요.'); return; } cit.home={n,snap,la,lo}; cit.example=!!example; cit.parkUser=false; computeRoute(); }
-function computeRoute(){ if(!cit.home) return; cit.res=routeToShelter(cit.home.n,cit.home.snap,cit.hour,0); cit.alt=cit.hour===22?null:routeToShelter(cit.home.n,cit.home.snap,cit.hour,ALPHA); cit.parks=nearParks(cit.home.n,cit.home.snap); if(!cit.parkUser||cit.parkSel==null||!cit.parks.some(([q])=>q===cit.parkSel)) cit.parkSel=cit.parks.length?cit.parks[0][0]:null; cit.pr=cit.parkSel!=null?routeToPark(cit.home.n,cit.home.snap,cit.hour,cit.parkSel):null; drawRoute(); }
+function computeRoute(){ if(!cit.home) return; cit.res=routeToShelter(cit.home.n,cit.home.snap,cit.hour,0); cit.alt=cit.hour===22?null:routeToShelter(cit.home.n,cit.home.snap,cit.hour,ALPHA); cit.parks=nearParks(cit.home.n,cit.home.snap); if(!cit.parkUser||cit.parkSel==null||!cit.parks.some(([q])=>q===cit.parkSel)){ const rk=parkRank(); cit.parkSel=rk.length?rk[0].q:null; } cit.pr=cit.parkSel!=null?routeToPark(cit.home.n,cit.home.snap,cit.hour,cit.parkSel):null; drawRoute(); }
 function drawRoute(){ routeLayer.clearLayers(); parkLayer.clearLayers(); if(st.tab!=='cit'||!cit.home) return; const r=cit.res, h=cit.hour;
   const col=t=>h===22?'#6b7280':t>=.5?'#1d4ed8':t>=.2?'#60a5fa':'#ef4444';
   if(cit.alt&&r&&cit.alt.key!==r.key) L.polyline(cit.alt.path.map(([u,v])=>[[nLat[u],nLon[u]],[nLat[v],nLon[v]]]),{renderer:rend,color:'#16a34a',weight:4,dashArray:'6 6',opacity:.9,interactive:false}).addTo(routeLayer);
@@ -822,9 +822,10 @@ function drawRoute(){ routeLayer.clearLayers(); parkLayer.clearLayers(); if(st.t
   L.marker([cit.home.la,cit.home.lo],{interactive:false,icon:L.divIcon({className:'',html:'<div style="transform:translate(-50%,-50%);font-size:22px">🏠</div>',iconSize:[0,0]})}).addTo(routeLayer);
   if(r){ const s=SH[r.sh]; L.circleMarker([s.la,s.lo],{renderer:rend,radius:11,color:'#111',weight:3,fill:false,interactive:false}).addTo(routeLayer); }
   if(cit.pr) L.polyline(cit.pr.path.map(([u,v])=>[[nLat[u],nLon[u]],[nLat[v],nLon[v]]]),{renderer:rend,color:'#15803d',weight:5,opacity:.9,dashArray:'2 7',lineCap:'round',interactive:false}).addTo(routeLayer);
-  cit.parks.slice(0,6).forEach(([q,d])=>{ const sel=q===cit.parkSel; if(J.gpoly&&J.gpoly[q]) L.polygon(J.gpoly[q],{renderer:rend,color:'#15803d',weight:sel?3:1.2,dashArray:sel?null:'4 4',fillColor:'#22c55e',fillOpacity:sel?.22:.06,interactive:false}).addTo(parkLayer); });
+  const PR6=parkRank().slice(0,6).map(x=>[x.q,x.d]);
+  PR6.forEach(([q,d])=>{ const sel=q===cit.parkSel; if(J.gpoly&&J.gpoly[q]) L.polygon(J.gpoly[q],{renderer:rend,color:'#15803d',weight:sel?3:1.2,dashArray:sel?null:'4 4',fillColor:'#22c55e',fillOpacity:sel?.22:.06,interactive:false}).addTo(parkLayer); });
   if(cit.pr&&cit.pr.path.length){ const u=cit.pr.path[cit.pr.path.length-1][1]; L.marker([nLat[u],nLon[u]],{interactive:false,icon:L.divIcon({className:'',html:'<div style="transform:translate(-50%,-120%);white-space:nowrap;background:#15803d;color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.3)">입구(추정)</div>',iconSize:[0,0]})}).addTo(parkLayer); }
-  cit.parks.slice(0,6).forEach(([q,d])=>{ const p=PARK[q]; L.marker([p.la,p.lo],{interactive:false,icon:L.divIcon({className:'',html:`<div style="transform:translate(-50%,-50%);font-size:18px;opacity:${d<=600?1:.55}">🌳</div>`,iconSize:[0,0]})}).addTo(parkLayer); }); }
+  PR6.forEach(([q,d],n)=>{ const p=PARK[q]; if(n===0) L.marker([p.la,p.lo],{interactive:false,icon:L.divIcon({className:'',html:'<div style="transform:translate(-50%,-190%);white-space:nowrap;background:#047857;color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px">추천</div>',iconSize:[0,0]})}).addTo(parkLayer); L.marker([p.la,p.lo],{interactive:false,icon:L.divIcon({className:'',html:`<div style="transform:translate(-50%,-50%);font-size:18px;opacity:${d<=600?1:.55}">🌳</div>`,iconSize:[0,0]})}).addTo(parkLayer); }); }
 function dongChi(j,q){ let s=0,w=0; for(let i=0;i<NC;i++) if(cDong[i]===j&&isFinite(CHI[i*4+q])){ const ww=Math.max(O00[i],1); s+=CHI[i*4+q]*ww; w+=ww; } return w>0?s/w:NaN; }
 function routeCard(){ const el=document.getElementById('citRoute'), r=cit.res, h=cit.hour, j=st.dong, qi=CHOURS.indexOf(h), chi=dongChi(j,qi);
   const seg=`<div class="seg" id="hourSeg">${CHOURS.map(x=>`<button data-h="${x}" class="${x===h?'on':''}">${x}시</button>`).join('')}</div>`;
@@ -836,15 +837,52 @@ function routeCard(){ const el=document.getElementById('citRoute'), r=cit.res, h
   else { const s=SH[r.sh], mins=Math.round(r.len/60), sp=Math.round(r.shd/Math.max(r.len,1)*100), sun=r.len-r.shd, perc=r.shd+sun*(1+ALPHA);
     body+=`<p style="margin:4px 0">🏠 → <b>${s.n}</b> <span class="note">${s.k}</span></p><p style="margin:4px 0">걷는 거리 <b>${fmt(r.len)}m</b> · 약 <b>${mins}분</b> ${r.len>600?'<span class="down">(10분 넘음)</span>':'<span class="up">(10분 안)</span>'}</p>`;
     if(h!==22){ body+=`<p style="margin:4px 0">${h}시에 이 길의 그늘 <b>${sp}%</b> <span class="note">(건물·가로수·그늘막, 서울 전체 정밀 그늘)</span></p><div class="bar" style="height:12px;display:flex"><div style="width:${sp}%;background:#1d4ed8"></div><div style="flex:1;background:#fecaca"></div></div>
-      <p style="margin:4px 0">햇볕 아래 <b>${fmt(sun)}m</b> · 그늘 반영 체감 거리 <b>${fmt(perc)}m</b> <span class="note">(햇볕 구간 × 1.163)</span></p>`;
+      <p style="margin:4px 0">햇볕 아래 <b>${fmt(sun)}m</b> · 그늘 반영 체감 거리 <b>${fmt(perc)}m</b> <span class="note">(햇볕 구간 × 1.163: 햇볕 아래 걷기를 평균 16% 더 멀게 느낀다는 실측 연구, Melnikov 외 2022 Scientific Reports)</span></p>`;
       if(cit.alt&&cit.alt.key!==r.key){ const a=cit.alt; body+=`<p style="margin:4px 0;color:#15803d">초록 점선 = <b>그늘이 더 많은 길</b>: ${fmt(a.len)}m · 그늘 ${Math.round(a.shd/Math.max(a.len,1)*100)}%${a.sh!==r.sh?' · 다른 쉼터('+SH[a.sh].n+')':''}</p>`; } } }
   el.innerHTML=`<h2>2. 부모님 집에서 쉼터까지</h2><div class="row"><label>평일</label>${seg}</div><p class="note" id="shadeNote" style="margin:2px 0">건물·그림자를 불러오는 중…</p><p class="note" style="margin:2px 0">10시 쉼터 여는 시간 · 14시 가장 더운 시간 · 18시 절반이 닫는 시간 · 22시 그 이후</p>${cit.example&&cit.home?'<p class="note" style="margin:2px 0">예시 위치예요. 지도에서 부모님 집을 눌러 바꿔 보세요.</p>':''}${body}`;
   document.querySelectorAll('#hourSeg button').forEach(b=>b.onclick=()=>{ cit.hour=+b.dataset.h; computeRoute(); drawShelters(); renderCitizen(); }); }
-function greenCard(){ const el=document.getElementById('citGreen'); if(!cit.home){ el.innerHTML=''; return; } const L_=cit.parks.slice(0,6), r=cit.pr, h=cit.hour;
-  let top=''; if(r){ const p=PARK[r.q], sp=Math.round(r.shd/Math.max(r.len,1)*100); top=`<p style="margin:4px 0">🏠 → 🌳 <b>${pkLab(p)} (지정 면적 약 ${fmt(p.veg)}㎡)</b></p><p style="margin:4px 0">걷는 거리 <b>${fmt(r.len)}m</b> · 약 <b>${Math.max(1,Math.round(r.len/60))}분</b>${h!==22?` · ${h}시 그늘 <b>${sp}%</b>`:''}</p><div class="note">지도의 초록 점선 = 녹지 가는 길 · 초록 테두리 = 그 공원·녹지의 도시계획 경계 · <b>입구(추정)</b> = 경계에서 60m 안의 가장 가까운 길(실제 출입문이 아닐 수 있어요) · 아래 목록에서 다른 녹지를 누르면 길이 바뀌어요</div>`; }
-  el.innerHTML=`<h2>3. 집에서 녹지로 가는 길</h2>${top}${L_.length?L_.map(([q,d])=>{ const p=PARK[q]; return `<div class="gl click" data-q="${q}" style="cursor:pointer;${q===cit.parkSel?'background:#ecfdf5;font-weight:700':''}"><span>🌳 ${pkLab(p)} · 지정 면적 약 ${fmt(p.veg)}㎡</span><span>${fmt(d)}m · 약 ${Math.max(1,Math.round(d/60))}분${d<=600?'':' <span class="note">(10분 넘음)</span>'}</span></div>`; }).join(''):'<p class="note">걸어서 15분(900m) 안에 들어갈 수 있는 공원·녹지가 없어요.</p>'}
-   <p class="note" style="margin:6px 0 0">도시계획시설 공원·녹지 중 지정 면적 400㎡ 이상인 곳 (미조성 공원·완충녹지 포함, 실제 시설은 현장 확인) + 위성 식생 50% 이상인 공공공지 · 이름은 서울시 주요공원 현황·전국도시공원정보표준데이터·오픈 지도(Overture)에서 붙였고, 이름이 없으면 종류만 보여 줘요 · 도시계획 자료에 빠진 올림픽공원·용산가족공원·연신849광장은 따로 추가 · 입구는 경계에서 60m 안의 길로 추정 · 나무 그늘은 이른 아침·저녁에 쉬기 좋지만, 폭염경보 때 한낮에는 실내 쉼터가 안전해요.</p>`;
+function greenCard(){ const el=document.getElementById('citGreen'); if(!cit.home){ el.innerHTML=''; return; } const RK=parkRank(), h=cit.hour, r=cit.pr;
+  if(!RK.length){ el.innerHTML='<h2>3. 어느 공원이 더 시원할까</h2><p class="note">걸어서 15분(900m) 안에 들어갈 수 있는 공원·녹지가 없어요.</p>'; return; }
+  const top=RK[0], near=RK.slice().sort((a,b)=>a.d-b.d)[0], c1=x=>isFinite(x)?(x>=0?'−':'+')+Math.abs(x).toFixed(1)+'℃':'-', pc=x=>isFinite(x)?Math.round(x*100)+'%':'-';
+  const why=[]; if(isFinite(top.cool)) why.push(`위성 지표면 온도가 집 주변보다 <b>${c1(top.cool)}</b>`); if(isFinite(top.g)) why.push(`녹지(식생) <b>${pc(top.g)}</b>`); if(isFinite(top.s)) why.push(`${h}시 공원 안 길 그늘 <b>${pc(top.s)}</b>`);
+  let hd=`<div style="padding:8px 10px;border:1.5px solid #86efac;background:#f0fdf4;border-radius:10px;margin:4px 0 6px"><div style="font-size:12px;color:#15803d;font-weight:700">추천</div><div style="font-size:14px;font-weight:700">🌳 ${pkLab(PARK[top.q])}</div>
+   <div style="font-size:12.5px;margin-top:2px">걸어서 약 ${Math.max(1,Math.round(top.d/60))}분 (${fmt(top.d)}m) · 면적 약 ${fmt(top.area)}㎡</div><div style="font-size:12.5px;margin-top:2px">${why.join(' · ')||'온도 자료 없음'}</div>
+   ${near.q!==top.q?`<div class="note" style="margin-top:3px">가장 가까운 곳은 ${pkLab(PARK[near.q])} (${fmt(near.d)}m)이지만, ${isFinite(top.cool)&&isFinite(near.cool)&&top.cool-near.cool>=0.3?`추천 공원이 지표면 온도가 ${(top.cool-near.cool).toFixed(1)}℃ 더 낮아요`:'추천 공원이 녹지·그늘이 더 많아요'}.</div>`:'<div class="note" style="margin-top:3px">가장 가까운 곳이 가장 시원한 곳이기도 해요.</div>'}</div>`;
+  if(r){ const p=PARK[r.q], sp=Math.round(r.shd/Math.max(r.len,1)*100); hd+=`<p style="margin:4px 0">지도에 그린 길: 🏠 → 🌳 <b>${pkLab(p)}</b> · ${fmt(r.len)}m · 약 ${Math.max(1,Math.round(r.len/60))}분${h!==22?` · 가는 길 ${h}시 그늘 ${sp}%`:''}</p>`; }
+  const rows=RK.slice(0,6).map((x,n)=>`<tr class="click" data-q="${x.q}" style="cursor:pointer;${x.q===cit.parkSel?'background:#ecfdf5;font-weight:700':''}"><td>${n===0?'⭐ ':''}${pkLab(PARK[x.q])}</td><td>${fmt(x.d)}m</td><td>${c1(x.cool)}</td><td>${pc(x.g)}</td><td>${pc(x.s)}</td></tr>`).join('');
+  el.innerHTML=`<h2>3. 어느 공원이 더 시원할까 (공원 추천)</h2>${hd}
+   <table class="tbl"><tr><th>공원·녹지 (누르면 길 안내)</th><th>거리</th><th>지표면 온도<br>(집 주변 대비)</th><th>녹지</th><th>${h}시 그늘</th></tr>${rows}</table>
+   <p class="note" style="margin:6px 0 0"><b>추천 기준</b>: 집 주변보다 공원의 여름 위성 지표면 온도가 얼마나 낮은가(40%) · 공원 안 식생 비율(20%) · 그 시각 공원 안 길 그늘(15%) · 공원 크기(10%) · 걷는 거리(15%). 지표면 온도는 여름 Landsat 위성 평균을 250m 칸으로 묶은 값이라(작은 공원은 공원이 든 칸 평균) 실제 기온·체감온도와 달라요. 녹지 비율은 위성 식생(NDVI 0.4 이상) 면적 ÷ 공원 지정 면적이에요. 연구에서 도시공원은 한낮 기온이 주변보다 평균 약 1℃ 낮고(Bowler 외 2010, 메타분석), 클수록 효과가 커요. 나무 그늘은 이른 아침·저녁에 쉬기 좋지만, 폭염경보 때 한낮에는 실내 쉼터가 안전해요.</p>
+   <details style="margin-top:4px"><summary class="note">공원 자료 출처</summary><p class="note">도시계획시설 공원·녹지 중 지정 면적 400㎡ 이상 (미조성 공원·완충녹지 포함, 실제 시설은 현장 확인) + 위성 식생 50% 이상인 공공공지 · 이름은 서울시 주요공원 현황·전국도시공원정보표준데이터·오픈 지도(Overture) · 도시계획 자료에 빠진 올림픽공원·용산가족공원·연신849광장은 따로 추가(녹지 비율 자료 없음) · 입구는 경계에서 60m 안의 길로 추정 · 지도의 초록 점선 = 녹지 가는 길, 초록 테두리 = 공원 경계.</p></details>`;
   el.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>{ cit.parkSel=+x.dataset.q; cit.parkUser=true; cit.pr=routeToPark(cit.home.n,cit.home.snap,cit.hour,cit.parkSel); drawRoute(); greenCard(); }); }
+
+// ===== 시민: 어느 공원이 더 시원할까 (위성 지표면 온도 · 녹지 비율 · 공원 안 그늘 · 거리) =====
+const PKBASE=J.parks.length-PKX.length;
+const CB=new Map(); { const add=(la,lo,src,i)=>{ const k=Math.floor(la/0.0025)+'_'+Math.floor(lo/0.003); let a=CB.get(k); if(!a){a=[];CB.set(k,a);} a.push([la,lo,src,i]); };
+  for(let i=0;i<NC;i++) add((BOX[i*4]+BOX[i*4+2])/2,(BOX[i*4+1]+BOX[i*4+3])/2,0,i);
+  for(let i=0;i<NX;i++){ const b=XC.box; add((b[i*4]+b[i*4+2])/2,(b[i*4+1]+b[i*4+3])/2,1,i); } }
+function cellKeyAt(la,lo){ const bi=Math.floor(la/0.0025), bj=Math.floor(lo/0.003); let best=null,bd=180;
+  for(let a=bi-1;a<=bi+1;a++) for(let b=bj-1;b<=bj+1;b++){ const L_=CB.get(a+'_'+b); if(!L_) continue; for(const c of L_){ const d=mDist(la,lo,c[0],c[1]); if(d<bd){bd=d;best=c;} } }
+  return best; }
+const lstOf=c=>{ if(!c) return NaN; const v=c[2]===0?RAW0[c[3]*9]:XC.lst[c[3]]; return isFinite(v)&&v>0?v:NaN; };
+const lstAt=(la,lo)=>lstOf(cellKeyAt(la,lo));
+const PKT=new Map(); function parkLST(q){ if(PKT.has(q)) return PKT.get(q); const P=PARK[q], seen=new Map(), rings=J.gpoly[q]||[];
+  const pts=[[P.la,P.lo]]; rings.forEach(r=>{ const st_=Math.max(1,Math.floor(r.length/30)); for(let i=0;i<r.length;i+=st_) pts.push(r[i]); });
+  pts.forEach(([la,lo])=>{ const c=cellKeyAt(la,lo); if(c) seen.set(c[2]+'_'+c[3],lstOf(c)); });
+  const v=[...seen.values()].filter(isFinite), x=v.length?v.reduce((a,b)=>a+b,0)/v.length:NaN; PKT.set(q,x); return x; }
+const PKS=new Map(); function parkShade(q,h){ const key=q+'_'+h; if(PKS.has(key)) return PKS.get(key); const rings=J.gpoly[q]; let r=NaN;
+  if(rings&&h!==22){ let a=90,b=-90,c=180,d=-180; rings.forEach(R_=>R_.forEach(([la,lo])=>{ if(la<a)a=la; if(la>b)b=la; if(lo<c)c=lo; if(lo>d)d=lo; }));
+    let L_=0,S_=0; for(let e=0;e<NE;e++){ const la=(nLat[EU[e]]+nLat[EV[e]])/2; if(la<a||la>b) continue; const lo=(nLon[EU[e]]+nLon[EV[e]])/2; if(lo<c||lo>d) continue; if(!pip(la,lo,rings)) continue; L_+=EL[e]; S_+=EL[e]*cShade(e,h); }
+    if(L_>=30) r=S_/L_; }
+  PKS.set(key,r); return r; }
+const parkGreen=q=>{ if(q>=PKBASE) return NaN; const p=J.parks[q]; return p[3]>0?Math.min(1,p[5]/p[3]):NaN; };
+let PRK=null, PRKkey='';
+function parkRank(){ if(!cit.home) return []; const key=cit.home.n+'_'+cit.hour+'_'+cit.parks.length; if(PRK&&PRKkey===key) return PRK;
+  const h0=lstAt(cit.home.la,cit.home.lo), h=cit.hour;
+  PRK=cit.parks.slice(0,10).map(([q,d])=>{ const t=parkLST(q), cool=isFinite(h0)&&isFinite(t)?h0-t:NaN, g=parkGreen(q), s=parkShade(q,h), area=PARK[q].veg;
+    const sc=0.40*Math.max(-1,Math.min(1,(isFinite(cool)?cool:0)/5))+0.20*(isFinite(g)?g:0.5)+0.15*(isFinite(s)?s:0.3)+0.10*Math.min(1,Math.log10(Math.max(area,100))/5)+0.15*(1-Math.min(d,900)/900);
+    return {q,d,t,cool,g,s,area,sc}; }).sort((a,b)=>b.sc-a.sc);
+  PRK.h0=h0; PRKkey=key; return PRK; }
 function hourCov(j){ const subs=[]; for(let k=0;k<NS;k++) if(subDong[k]===j) subs.push(k); const tot=subs.reduce((a,k)=>a+W[k],0);
   return CHOURS.map(h=>{ const md=minDist({},h); let s=0; for(const k of subs) if(md[k]<=600) s+=W[k]; return tot>0?s/tot:0; }); }
 function exampleHome(){ if(st.dong<0) return; let best=-1,bw=0; const md=MD0; for(let k=0;k<NS;k++) if(subDong[k]===st.dong&&W[k]>bw&&md[k]>600){bw=W[k];best=k;} if(best<0) for(let k=0;k<NS;k++) if(subDong[k]===st.dong&&W[k]>bw){bw=W[k];best=k;} if(best>=0) setHome(subLat[best],subLon[best],true); }
@@ -880,26 +918,42 @@ function dayCard(){ const el=document.getElementById('citDay'); if(!el) return; 
 // ===== 시민: 우리 동네에 처방하면 달라지는 것 (공무원 시뮬레이터와 같은 계산) =====
 let citSimRes=null;
 function citSnap(j){ const ef=effStats(j), g=g1Stats(j), ab=absStats(j), r=cit.res; return {h:ef.h1,A:ef.A1,g1:g.c,dg:AGC?AGC.dg[j]:0,len:r?r.len:NaN,shd:r?Math.round(r.shd/Math.max(r.len,1)*100):NaN,ab}; }
-function citSimulate(){ const j=st.dong; if(j<0) return; toast('처방을 넣어 보는 중… (몇 초 걸려요)');
-  setTimeout(()=>{ document.getElementById('btnReset').onclick(); computeRoute(); const s0=citSnap(j); let prev=s0; const rows=[], ob=st.budget; st.budget=1;
-    const steps=[['shel','무더위쉼터 1곳','효과가 가장 큰 위치'],['tree','가로수','햇볕 많은 길, 250m 칸 하나'],['green','녹지 조성','아직 녹지가 아닌 공공공지, 칸 하나'],['roof','쿨루프','노후 저층 주택 지붕, 칸 하나']];
-    for(const [p,lab,sub] of steps){ let ok=false, qty='';
-      try{ if(p==='shel'){ const [pts]=optShelter(); if(pts&&pts.length){ act(()=>{ pts.forEach(([la,lo])=>{ const [n]=nearestNode(la,lo); const c=catchment([[n,0]],1000,false); st.added.push({bus:'',node:n,la:nLat[n],lo:nLon[n],kind:'shelter',K:c.K,D:c.D,dong:DONG[j][1]}); }); },`${DONG[j][1]} 시민 화면 처방: 무더위쉼터`); ok=true; } }
-        else { const r=bestCell(p); if(r.i>=0&&r.items&&r.items.length){ const it=r.items; qty=p==='roof'?`지붕 ${fmt(it.reduce((a,b)=>a+BLD.foot[b],0))}㎡`:p==='green'?`녹지 ${fmt(it.reduce((a,x)=>a+x.add,0))}㎡`:`길 ${fmt(it.reduce((a,e)=>a+EL[e],0))}m`; act(()=>applyPack(p,it),`${DONG[j][1]} 시민 화면 처방: ${PNAME[p]}`); ok=true; } } }catch(e){ console.error(e); }
-      computeRoute(); const sN=citSnap(j); rows.push({p,lab,sub,ok,qty,b:prev,a:sN}); prev=sN; }
-    st.budget=ob; citSimRes={j,s0,rows,s1:prev}; renderCitizen(); drawRoute(); toast('처방을 넣었어요. 지도에 초록 테두리 칸이 지수가 내려간 곳이에요.'); },30); }
+const CPK=['shel','tree','green','roof'], CLAB={shel:['무더위쉼터 1곳','효과가 가장 큰 위치'],tree:['가로수','햇볕 많은 길, 250m 칸 하나'],green:['녹지 조성','아직 녹지가 아닌 공공공지, 칸 하나'],roof:['쿨루프','노후 저층 주택 지붕, 칸 하나']};
+function citMatch(j){ const T=dongType(AGB[st.w],j); let m=[]; if(T&&!T.local){ if(T.rep>=0) m.push(T.rep); T.sec.forEach(t=>{ if(t>=0&&!m.includes(t)) m.push(t); }); } return {T,match:m.map(t=>CPK[t])}; }
+function citApply(p,j,tag){ tag=tag||'시민 화면 처방'; let ok=false, qty='';
+  try{ if(p==='shel'){ const [pts]=optShelter(); if(pts&&pts.length){ act(()=>{ pts.forEach(([la,lo])=>{ const [n]=nearestNode(la,lo); const c=catchment([[n,0]],1000,false); st.added.push({bus:'',node:n,la:nLat[n],lo:nLon[n],kind:'shelter',K:c.K,D:c.D,dong:DONG[j][1]}); }); },`${DONG[j][1]} ${tag}: 무더위쉼터`); ok=true; } }
+    else { const r=bestCell(p); if(r.i>=0&&r.items&&r.items.length){ const it=r.items; qty=p==='roof'?`지붕 ${fmt(it.reduce((a,b)=>a+BLD.foot[b],0))}㎡`:p==='green'?`녹지 ${fmt(it.reduce((a,x)=>a+x.add,0))}㎡`:`길 ${fmt(it.reduce((a,e)=>a+EL[e],0))}m`; act(()=>applyPack(p,it),`${DONG[j][1]} ${tag}: ${PNAME[p]}`); ok=true; } } }catch(e){ console.error(e); }
+  return {ok,qty}; }
+function citSimulate(){ const j=st.dong; if(j<0) return; toast('진단에 맞춰 처방을 넣어 보는 중… (몇 초 걸려요)');
+  setTimeout(()=>{ const reset=()=>{ document.getElementById('btnReset').onclick(); computeRoute(); };
+    reset(); const s0=citSnap(j), ob=st.budget; st.budget=1; const M=citMatch(j), single={};
+    for(const p of CPK){ reset(); const r=citApply(p,j); computeRoute(); const sN=citSnap(j); single[p]={ok:r.ok,dh:s0.h-sN.h,dA:s0.A-sN.A}; }
+    const rest=CPK.filter(p=>!M.match.includes(p)).sort((x,y)=>single[y].dh-single[x].dh), order=[...M.match,...rest];
+    reset(); let prev=s0; const rows=[];
+    for(const p of order){ const r=citApply(p,j); computeRoute(); const sN=citSnap(j); rows.push({p,lab:CLAB[p][0],sub:CLAB[p][1],ok:r.ok,qty:r.qty,m:M.match.includes(p),b:prev,a:sN}); prev=sN; }
+    st.budget=ob; citSimRes={j,s0,rows,s1:prev,single,M}; renderCitizen(); drawRoute(); toast('처방을 넣었어요. 지도에 초록 테두리 칸이 지수가 내려간 곳이에요.'); },30); }
+function citMatchHtml(R){ const M=R.M, T=M.T, S=R.single, f2=x=>(x>=0?'−':'+')+Math.abs(x).toFixed(2);
+  let h=`<p style="margin:0 0 6px;font-size:12.5px">${matchWhy(M)}</p>`;
+  h+=`<table class="tbl"><tr><th>처방 하나만 넣으면</th><th>진단과</th><th>동네 지수</th><th>적응역량 A</th></tr>`+CPK.map(p=>{ const x=S[p], m=M.match.includes(p); return `<tr${m?' style="background:#ecfdf5"':''}><td>${CLAB[p][0]}</td><td>${m?'<b style="color:#15803d">맞음</b>':'-'}</td><td>${x.ok?f2(x.dh):'넣을 곳 없음'}</td><td>${x.ok?f2(x.dA):'-'}</td></tr>`; }).join('')+'</table>';
+  h+=mismatchHtml(M,S,R.j);
+  const mm=M.match.filter(p=>S[p].ok), oo=CPK.filter(p=>!M.match.includes(p)&&S[p].ok);
+  if(mm.length&&oo.length){ const a=mm.reduce((s,p)=>s+S[p].dh,0)/mm.length, b=oo.reduce((s,p)=>s+S[p].dh,0)/oo.length;
+    h+=`<p class="note" style="margin:4px 0 8px">진단에 맞는 처방의 지수 감소는 평균 ${a.toFixed(2)}점, 나머지는 ${b.toFixed(2)}점이에요${b>1e-6&&a>b?` (<b>약 ${(a/b).toFixed(1)}배</b>)`:''}.${a<=b?' 진단은 "서울의 다른 동보다 무엇이 부족한가"이고, 효과는 "이 동에 실제로 넣을 수 있는 양"에 따라 달라서 둘이 어긋날 수 있어요. 예를 들어 녹지 부족 동이라도 녹지로 바꿀 공공공지가 작으면 효과가 작아요.':''} 처방 한 단위(쉼터 1곳 또는 250m 칸 하나) 기준이라 비용은 서로 달라요.</p>`; }
+  else if(M.match.length&&!mm.length) h+=`<p class="note" style="margin:4px 0 8px">진단에 맞는 처방을 넣을 자리가 이 동에는 없어요(예: 녹지로 바꿀 공공공지 없음). 그래서 다른 처방의 효과를 함께 보여 줘요.</p>`;
+  else h+='<div style="height:6px"></div>';
+  return h; }
 function citSimReset(){ document.getElementById('btnReset').onclick(); citSimRes=null; computeRoute(); renderCitizen(); }
 function citSimCard(){ const el=document.getElementById('citSim'); if(!el) return; const j=st.dong; if(j<0){ el.innerHTML=''; return; }
-  let h=`<h2>7. 우리 동네에 처방하면 달라지는 것</h2><p class="note" style="margin:0 0 6px">공무원 시뮬레이터와 같은 계산으로, 이 동에서 효과가 가장 큰 곳에 처방을 하나씩 넣어 봐요.</p>`;
+  let h=`<h2>7. 우리 동네에 처방하면 달라지는 것</h2><p class="note" style="margin:0 0 6px">공무원 시뮬레이터와 같은 계산으로, 이 동의 진단(더위에 약한 이유)에 맞는 처방부터, 효과가 가장 큰 곳에 하나씩 넣어 봐요.</p>`;
   const R=citSimRes&&citSimRes.j===j?citSimRes:null;
-  if(!R){ h+=`<button class="btn primary" id="citSimGo">쉼터·가로수·녹지·쿨루프 넣어 보기</button>`; el.innerHTML=h; document.getElementById('citSimGo').onclick=citSimulate; return; }
+  if(!R){ h+=`<button class="btn primary" id="citSimGo">진단에 맞춰 처방 넣어 보기</button>`; el.innerHTML=h; document.getElementById('citSimGo').onclick=citSimulate; return; }
   const f1=x=>isFinite(x)?x.toFixed(1):'-', d=(a,b,u,dig)=>{ if(!isFinite(a)||!isFinite(b)) return '-'; const ch=Math.abs(a-b)>(dig?0.05:0.5); return `${dig?a.toFixed(1):fmt(a)}${u} → <b${ch?' class="up"':''}>${dig?b.toFixed(1):fmt(b)}${u}</b>`; };
-  h+='<ol style="margin:0 0 8px;padding-left:18px;line-height:1.6;font-size:12.5px">'+R.rows.map(r=>{ if(!r.ok) return `<li><b>${r.lab}</b>: 이 동에는 넣을 곳이 없거나 지수가 내려가지 않아요.</li>`;
+  h+=citMatchHtml(R)+'<div style="font-size:12.5px;font-weight:700;margin:2px 0">진단 순서대로 차례로 넣으면</div><ol style="margin:0 0 8px;padding-left:18px;line-height:1.6;font-size:12.5px">'+R.rows.map(r=>{ if(!r.ok) return `<li><b>${r.lab}</b>: 이 동에는 넣을 곳이 없거나 지수가 내려가지 않아요.</li>`;
     let x=''; if(r.p==='shel'&&isFinite(r.b.len)&&isFinite(r.a.len)&&Math.abs(r.a.len-r.b.len)>=1) x=` · 부모님 집에서 쉼터까지 ${fmt(r.b.len)}m → <b class="up">${fmt(r.a.len)}m</b>`;
     if(r.p==='shel'&&!x) x=' · 부모님 집에서 가는 쉼터는 그대로예요';
     if(r.p==='tree'&&r.b.ab&&r.a.ab) x=` · 동네 햇볕 길 ${fmt(r.b.ab.s1)}m → <b class="up">${fmt(r.a.ab.s1)}m</b>`;
     if(r.p==='roof'&&r.b.ab&&r.a.ab) x=` · 노후 지붕 ${fmt(r.b.ab.r1)}㎡ → <b class="up">${fmt(r.a.ab.r1)}㎡</b>`;
-    return `<li><b>${r.lab}</b> <span class="note">(${r.sub}${r.qty?' · '+r.qty:''})</span><br>동네 취약성 지수 ${f1(r.b.h)} → <b class="up">${f1(r.a.h)}</b>${x}</li>`; }).join('')+'</ol>';
+    return `<li><b>${r.lab}</b>${r.m?' <span style="color:#15803d;font-size:11px;font-weight:700">진단 맞춤</span>':''} <span class="note">(${r.sub}${r.qty?' · '+r.qty:''})</span><br>동네 취약성 지수 ${f1(r.b.h)} → <b class="up">${f1(r.a.h)}</b>${x}</li>`; }).join('')+'</ol>';
   const a=R.s0, b=R.s1;
   h+=`<table class="tbl"><tr><th>네 가지를 모두 넣으면</th><th>지금</th><th>처방 뒤</th></tr>
    <tr><td>동네 취약성 지수 (0~100)</td><td>${f1(a.h)}</td><td><b>${f1(b.h)}</b> (${(b.h-a.h).toFixed(1)})</td></tr>
@@ -910,6 +964,92 @@ function citSimCard(){ const el=document.getElementById('citSim'); if(!el) retur
    <p class="note" style="margin:6px 0">${b.g1<a.g1-0.5?`가장 취약한 칸에서 벗어나는 어르신이 <b>${fmt(a.g1-b.g1)}명</b> 생겨요.`:'처방 한 번으로 등급이 바로 바뀌지는 않지만, 지수는 이만큼 내려가요. 처방을 더 넣으면 효과가 쌓여요.'} 처방은 공무원 시뮬레이터 화면에도 그대로 보여요.</p>
    <button class="btn" id="citSimBack">처음으로 되돌리기</button>`;
   el.innerHTML=h; document.getElementById('citSimBack').onclick=citSimReset; }
+
+// ===== 진단 → 처방: 공통 설명 (진단과 효과가 어긋날 때 이유를 말해 줌) =====
+function matchWhy(M){ const T=M.T;
+  if(!T) return '이 동에는 서울 상위 20%로 취약한 칸이 없어요. 효과가 큰 처방부터 넣었어요.';
+  if(T.local) return '이 동은 일부 칸만 가장 취약해요. 효과가 큰 처방부터 넣었어요.';
+  if(!M.match.length) return '이 동은 <b>더위 자체와 사람 특성(노출·민감도)</b> 때문에 취약해서, 딱 맞는 시설 처방이 없어요. 효과가 큰 처방부터 넣었고, 돌봄·안부 확인 같은 사람 중심 대책이 함께 필요해요.';
+  return `이 동의 진단은 <b>${M.match.map(p=>TY[CPK.indexOf(p)].n).join('·')}</b>이라서 <b>${M.match.map(p=>CLAB[p][0]).join('·')}</b>부터 1순위로 넣었어요.`; }
+function rxReason(p,j){ const R=DONG[j][2];
+  if(p==='green'){ let a=0,n=0; CAND.forEach(x=>{ if(pip(x.la,x.lo,R)){ a+=x.add; n++; } }); return n?`이 동에서 녹지로 바꿀 수 있는 공공공지가 ${n}곳, 모두 합쳐 ${fmt(a)}㎡뿐이라 걸어서 닿는 녹지 면적이 조금밖에 안 늘어요`:'이 동에는 녹지로 바꿀 수 있는 공공공지가 없어요'; }
+  if(p==='shel'){ let w=0,c=0; for(let k=0;k<NS;k++) if(subDong[k]===j){ w+=W[k]; if(MD0[k]<=600) c+=W[k]; } return `어르신 ${Math.round(c/Math.max(w,1)*100)}%는 이미 걸어서 10분 안에 쉼터가 있어서 새 쉼터 한 곳의 효과가 작아요`; }
+  if(p==='tree') return '가로수를 심을 수 있는 햇볕 많은 길(아파트 단지·횡단보도 등 제외)이 적어요';
+  if(p==='roof'){ const a=absStats(j); return a?`노후 저층 주택 지붕이 동 전체 ${fmt(a.r0)}㎡로 적어요`:'노후 저층 주택이 적어요'; }
+  return ''; }
+const RX_NEXT={green:'공공공지만으로는 부족하니 학교·공공시설 옥상과 마당 녹화, 공원 부지 확보 같은 더 큰 녹지 사업을 장기 과제로 함께 제안해요.',shel:'쉼터를 더 짓기보다 운영시간 연장·주말 개방이 더 필요할 수 있어요.',tree:'그늘막·건물 차양처럼 다른 그늘 처방을 함께 봐 주세요.',roof:'쿨루프 대신 노후 주택 냉방기 지원·에너지바우처를 함께 봐 주세요.'};
+function mismatchHtml(M,S,j){ if(!M.match.length) return ''; const ok=CPK.filter(p=>S[p]&&S[p].ok); if(!ok.length) return '';
+  const best=ok.slice().sort((a,b)=>S[b].dh-S[a].dh)[0], bd=S[best].dh;
+  const weak=M.match.filter(p=>!(S[p]&&S[p].ok)||S[p].dh<bd*0.5);
+  let h=M.match.includes(best)?`<p class="note" style="margin:4px 0;color:#15803d"><b>진단과 처방이 맞아요.</b> 진단에 맞는 ${CLAB[best][0]}${{shel:'이',tree:'가',green:'이',roof:'가'}[best]} 이 동에서 효과도 가장 커요 (−${bd.toFixed(2)}점).</p>`:'';
+  if(!weak.length) return h;
+  const lines=weak.map(p=>{ const t=TY[CPK.indexOf(p)].n, x=S[p];
+    const eff=x&&x.ok?`−${x.dh.toFixed(2)}점`:'넣을 자리 없음';
+    const head=x&&x.ok?`${CLAB[p][0]}의 효과는 작아요 (${eff})`:`이 동에는 ${CLAB[p][0]}을(를) 넣을 자리가 없어요`;
+    return `<li>진단은 <b>${t}</b>이지만, ${head}. 지금 바로 실행했을 때 효과가 가장 큰 처방은 <b>${CLAB[best][0]}</b>예요 (−${bd.toFixed(2)}점).<br><span class="note">이유: ${rxReason(p,j)}. ${RX_NEXT[p]||''}</span></li>`; }).join('');
+  return h+`<div style="margin:6px 0;padding:6px 8px;border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;font-size:12px;line-height:1.5"><b>진단과 처방을 억지로 1:1로 맞추지 않아요</b><ul style="margin:4px 0 2px;padding-left:16px">${lines}</ul><span class="note">진단은 "서울의 다른 동보다 무엇이 부족한가", 처방 효과는 "이 동에 실제로 넣을 수 있는 양"이라 둘이 어긋날 수 있어요. 그래서 진단 맞춤 처방을 1순위로 두되, 지금 효과가 큰 처방도 함께 넣어요.</span></div>`; }
+
+// ===== 공무원: 진단 → 처방 추천 (맨 위 카드, 처방을 넣었다 뺐다) =====
+let offRxRes=null, offRxBusy=false;
+function offRxApply(){ const R=offRxRes; if(!R) return; const j=R.j; offRxBusy=true; const ob=st.budget; st.budget=1;
+  try{ document.getElementById('btnReset').onclick(); for(const p of R.order) if(R.on.has(p)) citApply(p,j,'추천 처방'); }finally{ st.budget=ob; offRxBusy=false; }
+  offRxCard(); }
+function offRxRun(){ const j=st.dong; if(j<0) return; toast('처방을 하나씩 넣어 효과를 재는 중… (몇 초 걸려요)');
+  setTimeout(()=>{ offRxBusy=true; const ob=st.budget; st.budget=1; const reset=()=>document.getElementById('btnReset').onclick();
+    let s0, M, single={};
+    try{ reset(); s0=citSnap(j); M=citMatch(j);
+      for(const p of CPK){ reset(); const r=citApply(p,j,'효과 재기'); const sN=citSnap(j); single[p]={ok:r.ok,qty:r.qty,dh:s0.h-sN.h,dA:s0.A-sN.A,dg:s0.g1-sN.g1}; } }
+    finally{ st.budget=ob; offRxBusy=false; }
+    const rest=CPK.filter(p=>!M.match.includes(p)).sort((x,y)=>single[y].dh-single[x].dh), order=[...M.match,...rest];
+    const rank=CPK.filter(p=>single[p].ok).sort((x,y)=>single[y].dh-single[x].dh);
+    offRxRes={j,s0,M,single,order,rank,on:new Set(order.filter(p=>single[p].ok))};
+    offRxApply(); toast('추천 처방을 모두 넣었어요. 체크를 풀면 그 처방을 빼고 다시 계산해요.'); },30); }
+function offRxCard(){ const el=document.getElementById('offRx'); if(!el) return; const j=st.dong;
+  let h='<h2>⭐ 진단 → 처방 추천</h2>';
+  if(j<0){ el.innerHTML=h+'<div class="note">아래 1에서 동을 고르면, 이 동이 더위에 약한 이유(진단)에 맞는 처방을 1순위로 넣고 효과를 바로 보여 드려요. 넣은 처방은 체크로 뺐다 넣었다 할 수 있어요.</div>'; return; }
+  const M=citMatch(j), R=offRxRes&&offRxRes.j===j?offRxRes:null;
+  h+=`<div class="row" style="margin:0 0 4px"><b>${DONG[j][0]} ${DONG[j][1]}</b>${typePills(M.T)}</div><p style="margin:0 0 6px;font-size:12.5px">${matchWhy(M).replace('넣었어요','두어요')}</p>`;
+  if(!R){ h+=`<button class="btn primary" id="offRxGo">추천 처방 계산하고 넣기</button><div class="note" style="margin-top:4px">쉼터·가로수·녹지·쿨루프를 하나씩 넣어 효과를 재고(몇 초 걸려요), 진단에 맞는 처방을 1순위로 넣어요. 지금까지 넣은 처방은 지워져요. 처방 한 단위 = 쉼터 1곳 또는 250m 칸 하나.</div>`; el.innerHTML=h; document.getElementById('offRxGo').onclick=offRxRun; return; }
+  const S=R.single, f2=x=>(x>=0?'−':'+')+Math.abs(x).toFixed(2);
+  h+=`<table class="tbl"><tr><th>넣기</th><th>순서 · 처방</th><th>하나만 넣으면</th><th>효과 순위</th></tr>`+R.order.map((p,n)=>{ const x=S[p], m=R.M.match.includes(p), rk=R.rank.indexOf(p);
+    return `<tr${m?' style="background:#ecfdf5"':''}><td style="text-align:left"><input type="checkbox" data-rx="${p}" ${R.on.has(p)?'checked':''} ${x.ok?'':'disabled'}></td><td style="text-align:left">${n+1}. <span class="tcol" style="background:${TY[CPK.indexOf(p)].c}"></span>${CLAB[p][0]}${m?' <b style="color:#15803d;font-size:11px">진단 맞춤</b>':''}${x.qty?`<br><span class="note">${x.qty}</span>`:''}</td><td>${x.ok?f2(x.dh)+'점':'넣을 곳 없음'}</td><td>${rk>=0?(rk+1)+'위':'-'}</td></tr>`; }).join('')+'</table>';
+  h+=mismatchHtml(R.M,S,j);
+  const a=R.s0, b=citSnap(j), f1=x=>isFinite(x)?x.toFixed(2):'-', names=R.order.filter(p=>R.on.has(p)).map(p=>CLAB[p][0]);
+  h+=`<div style="font-size:12.5px;font-weight:700;margin:6px 0 2px">체크한 처방 ${names.length}개를 넣으면${names.length?' ('+names.join(' + ')+')':''}</div>
+   <table class="tbl"><tr><th></th><th>처음</th><th>지금</th></tr>
+   <tr><td>동 평균 취약성 지수 (어르신 가중)</td><td>${f1(a.h)}</td><td><b class="up">${f1(b.h)}</b> (${(b.h-a.h).toFixed(2)})</td></tr>
+   <tr><td>적응역량 부족 A</td><td>${f1(a.A)}</td><td><b>${f1(b.A)}</b> (${(b.A-a.A).toFixed(2)})</td></tr>
+   <tr><td>1등급 칸 거주 어르신</td><td>${fmt(a.g1)}명</td><td><b>${fmt(b.g1)}명</b></td></tr>
+   <tr><td>동 등급</td><td>${a.dg?a.dg+'등급':'-'}</td><td><b>${b.dg?b.dg+'등급':'-'}</b></td></tr></table>
+   <p class="note" style="margin:6px 0 4px">${b.g1<a.g1-0.5?`1등급 칸에서 벗어나는 어르신 <b>${fmt(a.g1-b.g1)}명</b>.`:'처방만으로는 1등급에서 벗어나는 어르신이 없어요. 더위(노출)와 사람 특성(민감도)은 시설 처방으로 못 바꿔서, 돌봄·운영시간 같은 사람 중심 대책이 함께 필요해요.'} 아래 3에서 처방을 직접 더 넣거나 빼도 돼요.</p>
+   <div class="row" style="margin:0"><button class="btn" id="offRxAgain">다시 계산</button><button class="btn" id="offRxKakao">이 동 카카오맵으로 보기</button></div>`;
+  el.innerHTML=h;
+  el.querySelectorAll('[data-rx]').forEach(c=>c.onchange=()=>{ const p=c.dataset.rx; if(c.checked) R.on.add(p); else R.on.delete(p); toast(`${CLAB[p][0]} ${c.checked?'넣고':'빼고'} 다시 계산하는 중…`); setTimeout(offRxApply,30); });
+  document.getElementById('offRxAgain').onclick=offRxRun;
+  document.getElementById('offRxKakao').onclick=()=>{ const c=map.getCenter(); window.open(kakaoMapUrl(DONG[j][0]+' '+DONG[j][1],c.lat,c.lng),'_blank','noopener'); }; }
+
+// ===== 공무원: 카카오맵 연동 (주소 찾기 · 최적 위치를 카카오맵·로드뷰로 현장 확인) =====
+const kakaoMapUrl=(n,la,lo)=>`https://map.kakao.com/link/map/${encodeURIComponent(n)},${(+la).toFixed(6)},${(+lo).toFixed(6)}`;
+const kakaoRvUrl=(la,lo)=>`https://map.kakao.com/link/roadview/${(+la).toFixed(6)},${(+lo).toFixed(6)}`;
+const kLinks=(n,la,lo)=>`<a href="${kakaoMapUrl(n,la,lo)}" target="_blank" rel="noopener">카카오맵</a> · <a href="${kakaoRvUrl(la,lo)}" target="_blank" rel="noopener">로드뷰(현장 사진)</a>`;
+let offPin=null;
+function offSearch(){ const q=document.getElementById('offQ').value.trim(), ul=document.getElementById('offQRes'); if(!q){ ul.innerHTML=''; return; }
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const local=[]; for(let j=0;j<NDG;j++){ if(DONG[j][1].includes(q)||(DONG[j][0]+' '+DONG[j][1]).includes(q)) local.push(j); }
+  const li=local.slice(0,4).map(j=>`<li class="click" data-dg="${j}"><span><b>${DONG[j][1]}</b> <span class="note">${DONG[j][0]} · 행정동</span></span></li>`);
+  const show=(extra,msg)=>{ ul.innerHTML=li.join('')+extra+(msg?`<li><span class="note">${msg}</span></li>`:'');
+    ul.querySelectorAll('[data-dg]').forEach(x=>x.onclick=()=>{ ul.innerHTML=''; selectDong(+x.dataset.dg,true); });
+    ul.querySelectorAll('[data-la]').forEach(x=>x.onclick=()=>{ ul.innerHTML=''; const la=+x.dataset.la, lo=+x.dataset.lo, n=x.dataset.n, j=dongAt(la,lo); if(j<0){ toast('서울 안의 주소만 찾을 수 있어요.'); return; }
+      if(j!==st.dong) selectDong(j,false); map.setView([la,lo],17); if(offPin) map.removeLayer(offPin);
+      offPin=L.marker([la,lo]).addTo(map).bindPopup(`<b>${esc(n)}</b><br>${kLinks(n,la,lo)}`).openPopup(); }); };
+  show('','찾는 중…');
+  kakaoReady().then(P=>{ if(!P){ show('','카카오 검색은 등록된 사이트 주소에서만 돼요. 지금은 동 이름만 찾을 수 있어요.'); return; }
+    P.keywordSearch(q,(data,status)=>{ const S=kakao.maps.services.Status;
+      if(status===S.ZERO_RESULT){ show('',`"${esc(q)}" 검색 결과가 없어요.`); return; }
+      if(status!==S.OK){ show('','카카오 검색에 실패했어요. 잠시 뒤 다시 해 주세요.'); return; }
+      show(data.slice(0,8).map(d=>`<li class="click" data-la="${+d.y}" data-lo="${+d.x}" data-n="${esc(d.place_name)}" style="display:block"><b>${esc(d.place_name)}</b> <span class="note">${esc(d.category_group_name||'')}</span><br><span class="note">${esc(d.road_address_name||d.address_name)}</span></li>`).join(''),'');
+    },{rect:SEOUL_RECT,size:10}); }); }
+{ const b=document.getElementById('offQGo'), q=document.getElementById('offQ'); b.onclick=offSearch; q.onkeydown=e=>{ if(e.key==='Enter') offSearch(); }; }
 function famList(){ const j=st.dong, r=cit.res, hc=hourCov(j), A=AGB[st.w], T=dongType(A,j), dc=DCNT[j]||[], it=[];
   if(r&&r.len<=600) it.push(`가장 더운 12~17시엔 <b>${SH[r.sh].n}</b>(걸어서 약 ${Math.round(r.len/60)}분)에서 쉬시도록 안내해 주세요.`);
   else it.push(`걸어서 10분 안에 열린 쉼터가 없어요${r?` (가장 가까운 곳 ${fmt(r.len)}m)`:''}. 12~17시엔 <b>집 냉방을 켜 두시는 게</b> 가장 중요해요.`);
@@ -1052,8 +1192,8 @@ document.getElementById('methods').innerHTML=`
 <p><b>처방 효과</b>: 처방 전 표준화 기준값과 1등급 경계 점수를 고정하고, 바뀐 지표만 다시 계산해 1등급에서 벗어난 칸·어르신 수로 보여 줘요. 쉼터(평일 9~18시)·스마트쉼터(24시간, 5분=300m)는 경사 보정 거리와 햇볕 경로를, 가로수(링크 길이의 50% 그늘: 수관 폭 = 수고 8m의 약 0.5배 ≈ 4m, 식재 간격 6~8m 권고 중 8m)·그늘막(5m)은 그 칸의 다니는 길 햇볕 비율을, 쿨루프는 그 건물 지붕 면적만큼 노후 저층 지붕 비율을, 녹지 조성은 아직 녹지가 아닌 공공공지(30m NDVI 식생 50% 미만)를 조성한 면적만큼 걸어서 600m 안 녹지 면적을 바꿔요. 이미 식생이 있는 공공공지는 지금 녹지로 세고 후보에서 빼요. 경로당 개방은 쉼터 거리를, 연장 운영은 18시 쉼터 도달만 바꿔요(14시 지수는 그대로).</p>
 <p><b>한계</b>: 기상청 기온은 칸 사이 차이가 작아요(보간 자료). 도보 네트워크는 2020년 자료예요. 건물 높이의 22%는 3m 기본값이고 130m 넘는 건물의 18시 그림자는 잘려요. 회원 이용 시설(경로당·복지관)을 넣으면 쉼터 밖 어르신이 크게 줄어요(한계로 명시). 녹지 조성의 기온 효과, 쿨루프의 실내 온도 효과는 지수에 직접 넣지 않았어요. 다니는 길 가중은 최단 경로 가정이고, 가로수 50%는 다 자란 나무 기준이라 새로 심은 나무는 처음 몇 년 더 작아요.</p>`;
 
-window.__dbg={gsOpen,PARK,NOTREE,CSd:()=>CS,oldMatch,roofAt,drawOffShade,cellPack,trialMean,inCell,INM,BOX,gEf,greenGain,NHOST,HOSTS,optOpen,bestCell,dongMean,actList,onShelter,EL,CS,cit,st,BLD,CAND,SH,cellBld,cDong,NC,DONG,BUS,optimize,g1Stats,optShelter,optExt,optGreen,optRoof,selectDong,setTime,act,get walk(){return walkCur},get cur(){return cur}};
-recompute(); syncSelects(); renderIndList(); indCard(); setTab('data'); document.getElementById('loading').remove();
+window.__dbg={map,gsOpen,PARK,NOTREE,CSd:()=>CS,oldMatch,roofAt,drawOffShade,cellPack,trialMean,inCell,INM,BOX,gEf,greenGain,NHOST,HOSTS,optOpen,bestCell,dongMean,actList,onShelter,EL,CS,cit,st,BLD,CAND,SH,cellBld,cDong,NC,DONG,BUS,optimize,g1Stats,optShelter,optExt,optGreen,optRoof,selectDong,setTime,act,get walk(){return walkCur},get cur(){return cur}};
+recompute(); syncSelects(); renderIndList(); indCard(); offRxCard(); setTab('data'); document.getElementById('loading').remove();
 })();
 </script>
 </body>

@@ -534,7 +534,7 @@ const PHONE=new Map();
 function phoneOf(i){ if(PHONE.has(i)) return PHONE.get(i); const s=SHELTERS[i];
   const p=kakaoReady().then(ok=>{ if(!ok||!window.kakao||!kakao.maps.services) return null; const P=new kakao.maps.services.Places(), St=kakao.maps.services.Status;
     const q=n=>new Promise(r=>P.keywordSearch(n,(d,st_)=>r(st_===St.OK?d:[]),{location:new kakao.maps.LatLng(s[3],s[4]),radius:300,sort:kakao.maps.services.SortBy.DISTANCE}));
-    return q(s[0]).then(d=>{ const f=d.find(x=>x.phone&&+x.distance<=200); return f?{tel:f.phone,name:f.place_name,url:f.place_url}:null; }); }).catch(()=>null);
+    const nm=t=>String(t||'').replace(/\s|\(.*?\)/g,'').replace(/행정복지센터/g,'주민센터'), ns=nm(s[0]), same=(a,b)=>{ if(a===b) return true; const [l,sh]=a.length>b.length?[a,b]:[b,a]; return l.endsWith(sh)&&/(시|구|동)$/.test(l.slice(0,l.length-sh.length)); }; return q(s[0]).then(d=>{ const f=d.find(x=>{ const np=nm(x.place_name); return x.phone&&+x.distance<=200&&np.length>=3&&same(np,ns); }); return f?{tel:f.phone,name:f.place_name,url:f.place_url}:null; }); }).catch(()=>null);
   PHONE.set(i,p); return p; }
 function fillPhones(){ document.querySelectorAll('.ph[data-ph]').forEach(el=>{ const i=+el.dataset.ph; if(i<0||el.dataset.done) return; el.dataset.done='1'; const s=SHELTERS[i];
   el.innerHTML='<span class="hint" style="margin:0">📞 전화번호 찾는 중…</span>';

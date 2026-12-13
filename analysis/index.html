@@ -484,24 +484,24 @@ function sunAvg(j,arr){ let s=0,w=0; for(let i=0;i<NC;i++){ if(!INM(i)||cDong[i]
 function cov18(j){ const b=covBase['18_600']||(covBase['18_600']=evalCov(baseState(),18)); const md=minDist(userState(),18); let n0=0,n1=0; for(let k=0;k<NS;k++){ if(j>=0&&subDong[k]!==j) continue; if(b.md[k]<=600) n0+=W[k]; if(md[k]<=600) n1+=W[k]; } return {n0,n1}; }
 function dl(a,b,goodDown,unit){ const x=b-a; if(Math.abs(x)<0.5) return '<span class="d same">처음과 같음</span>'; const good=goodDown?x<0:x>0; return `<span class="d ${good?'up':'down'}">${x<0?'▼ ':'▲ '}${unit==='%'?Math.abs(x).toFixed(1)+'%p':fmt(Math.abs(x))+(unit||'명')}</span>`; }
 let hudMin=false;
+function dRank(A,j){ const x=A.mh[j]; if(!isFinite(x)) return NaN; let r=1; for(let k=0;k<NDG;k++) if(isFinite(A.mh[k])&&A.mh[k]>x) r++; return r; }
+function dCount(A){ let n=0; for(let k=0;k<NDG;k++) if(isFinite(A.mh[k])) n++; return n; }
 function hud(){ const h=document.getElementById('hud'); if(st.tab!=='off'){h.classList.add('hide');return} h.classList.remove('hide'); h.classList.toggle('min',hudMin);
-  const j=st.dong, gs=g1Stats(j), m=minOf(st.r), w=j>=0?dongW(j):totW;
-  const blk=(t,n,d,sub)=>`<div><div class="t">${t}</div><div class="r"><span class="n">${n}</span>${sub||''}${d}</div></div>`;
+  const j=st.dong;
+  const blk=(t,n,d)=>`<div><div class="t">${t}</div><div class="r"><span class="n">${n}</span>${d||''}</div></div>`;
   const head=t=>`<div class="hd"><div class="t" style="font-weight:700;color:#1f2328">${t}</div><button class="fold" id="hudFold">${hudMin?'▾':'▴'}</button></div>`;
+  const dd=(a,b)=>{ const x=b-a; return Math.abs(x)<0.005?'<span class="d same">처음과 같음</span>':`<span class="d ${x<0?'up':'down'}">${x<0?'▼':'▲'} ${Math.abs(x).toFixed(2)}</span>`; };
   let s=head(`${j>=0?DONG[j][0]+' '+DONG[j][1]:'서울 전체'} · ${MLAB[st.w]}`)+'<div class="body">';
-  const ef=effStats(j); const hd=ef.h1-ef.h0;
-  s+=blk(`📉 ${j>=0?'동':'서울'} 평균 취약성 지수 (어르신 가중)`,ef.h1.toFixed(2)+'점',Math.abs(hd)<0.005?'<span class="d same">처음과 같음</span>':`<span class="d ${hd<0?'up':'down'}">${hd<0?'▼':'▲'} ${Math.abs(hd).toFixed(2)}점</span>`,(ef.nd||ef.nup)?`<span class="note">내려간 칸 ${ef.nd}개${ef.nd?' (평균 '+(ef.sd/ef.nd).toFixed(2)+'점)':''}${ef.nup?' · 올라간 칸 '+ef.nup+'개':''}</span>`:'');
-  s+=blk('🌡 1등급 칸 거주 어르신 (00시)',fmt(gs.c)+'명',dl(gs.b,gs.c,true),gs.out?`<span class="note">1등급에서 벗어난 칸 ${gs.out}개</span>`:'');
-  const u0=j>=0?base.unc[j]:base.tot, u1=j>=0?cur.unc[j]:cur.tot;
-  s+=blk(`🏠 평일 ${st.time}시 걸어서 ${m} 안에 열린 쉼터 없는 어르신`,fmt(u1)+'명',dl(u0,u1,true),`<span style="font-size:13px;color:#5f6670">${(u1/Math.max(w,1)*100).toFixed(0)}%</span>`);
-  if(j>=0){ const a0=sunAvg(j,RAW0)*100, a1=sunAvg(j,RAWc)*100; const ab=absStats(j); s+=blk('☀ 어르신이 다니는 길 햇볕 비율 (14시, 동 칸 평균)',a1.toFixed(1)+'%',dl(a0,a1,true,'%'),ab?`<span class="note">햇볕 구간 ${fmt(ab.s1)}m${Math.abs(ab.s1-ab.s0)>=1?' (처음 '+fmt(ab.s0)+'m)':''}</span>`:''); }
-  if(st.ext.size||st.time===18){ const c=cov18(j); s+=blk('🌆 평일 18시 걸어서 10분 안에 열린 쉼터가 닿는 어르신',fmt(c.n1)+'명',dl(c.n0,c.n1,false)); }
+  if(j>=0){ const B=AGB[st.w], A=AGC, h0=B.mh[j], h1=A.mh[j], r0=dRank(B,j), r1=dRank(A,j), n=dCount(A);
+    s+=blk('📉 동 평균 취약성 지수 (처방 전 → 후)',`${h0.toFixed(2)} → ${h1.toFixed(2)}<span style="font-size:14px">점</span>`,dd(h0,h1));
+    s+=blk(`🏅 ${n}개 동 중 순위 (1위 = 가장 취약, 처방 전 → 후)`,`${r0}위 → ${r1}위`,r1>r0?`<span class="d up">${r1-r0}계단 덜 취약</span>`:'<span class="d same">그대로</span>'); }
+  else { const ef=effStats(-1); s+=blk('📉 서울 평균 취약성 지수 (어르신 가중)',ef.h1.toFixed(2)+'점',dd(ef.h0,ef.h1)); }
   h.innerHTML=s+'</div>'; document.getElementById('hudFold').onclick=e=>{ e.stopPropagation(); hudMin=!hudMin; hud(); };
   h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); setTimeout(()=>h.classList.remove('flash'),800); }
 const DW=new Float32Array(NDG); for(let k=0;k<NS;k++) if(subDong[k]>=0) DW[subDong[k]]+=W[k]; const dongW=j=>DW[j];
 
 // ===== 패널: 우선순위·진단 =====
-function typePills(T){ if(!T) return ''; if(T.local) return '<span class="pill" style="background:#9ca3af">1등급 비율 낮음</span>'; return `<span class="pill" style="background:${tCol(T.rep)}">${tName(T.rep)}</span>`+T.sec.map(t=>`<span class="pill" style="background:${TY[t].c};opacity:.65">${TY[t].n}</span>`).join(''); }
+function typePills(T){ if(!T) return ''; return `<span class="pill" style="background:${tCol(T.rep)}">${tName(T.rep)}</span>`+T.sec.map(t=>`<span class="pill" style="background:${TY[t].c};opacity:.65">${TY[t].n}</span>`).join(''); }
 function topList(){ const A=AGC, arr=[...Array(NDG).keys()].filter(j=>A.nC[j]>0); arr.sort((a,b)=>A.mh[b]-A.mh[a]);
   const n1=arr.filter(j=>A.g1[j]>0).length;
   document.getElementById('topNote').innerHTML=`<b>우선순위</b> = 동 평균 취약성 지수(칸 지수를 어르신 수로 가중 평균) 높은 순 · 분석 칸이 있는 ${arr.length}개 동 · 스크롤해서 모두 볼 수 있어요 · 오른쪽 아래 숫자는 1등급 칸에 사는 어르신 수(처방 효과 규모)`;
@@ -510,21 +510,28 @@ function topList(){ const A=AGC, arr=[...Array(NDG).keys()].filter(j=>A.nC[j]>0)
   el.querySelectorAll('li').forEach(li=>li.onclick=()=>selectDong(+li.dataset.j,true));
   const sel=el.querySelector('li.sel'); if(sel) el.scrollTop=sel.offsetTop-el.offsetTop-60; }
 function diag(){ const el=document.getElementById('diag'); if(st.dong<0){ el.innerHTML='<h2><span class="step">2</span>이 동의 진단</h2><div class="note">동을 고르면 나와요.</div>'; return; }
-  const j=st.dong, A=AGC, B=AGB[st.w], g=A.dg[j], T=dongType(A,j), tot=Math.max(A.g1[j],1), dc=DCNT[j]||[];
+  const j=st.dong, A=AGC, B=AGB[st.w], g=A.dg[j], dc=DCNT[j]||[], ef=effStats(j), ab=absStats(j), gs=g1Stats(j), n=dCount(A);
+  const G='style="color:#15803d;font-weight:700"', row=(name,a,b,chg)=>`<tr><td>${name}</td><td>${a}</td><td${chg?' '+G:''}>${b}</td></tr>`;
+  const AN=['쉼터 거리 (동 평균)','다니는 길 햇볕 (동 평균)','녹지: 걸어서 600m 안 면적 (동 평균)','노후 저층 지붕 비율 (동 평균)'];
+  let t=row('<b>동 평균 취약성 지수</b>',B.mh[j].toFixed(2),A.mh[j].toFixed(2)+(Math.abs(A.mh[j]-B.mh[j])>0.005?` (${(A.mh[j]-B.mh[j]).toFixed(2)})`:''),Math.abs(A.mh[j]-B.mh[j])>0.005);
+  const r0=dRank(B,j), r1=dRank(A,j); t+=row(`<b>${n}개 동 중 순위</b> (1위 = 가장 취약)`,r0+'위',r1+'위',r0!==r1);
+  AIND.forEach(([nm,f],q)=>{ t+=row(AN[q],f(ef.I0[q]),f(ef.I1[q]),Math.abs(ef.I0[q]-ef.I1[q])>1e-6); });
+  if(ab){ t+=row('다니는 길 햇볕 구간 (동 합계)',fmt(ab.s0)+'m',fmt(ab.s1)+'m',Math.abs(ab.s0-ab.s1)>0.5);
+    t+=row('노후 저층 지붕 면적 (동 합계)',fmt(ab.r0)+'㎡',fmt(ab.r1)+'㎡',Math.abs(ab.r0-ab.r1)>0.5);
+    t+=row('새로 조성한 녹지 (동 합계)','0㎡',fmt(ab.g)+'㎡',ab.g>0); }
+  if(gs.out>0) t+=row('1등급에서 벗어난 칸','-',`${gs.out}칸 (어르신 약 ${fmt(gs.outO)}명)`,true);
   let s=`<h2><span class="step">2</span>이 동의 진단 · ${DONG[j][1]}</h2>
-   <div class="row"><span class="grade" style="background:${GCOL[g]};${g>=4||g===0?'color:#1f2328':''}">${g?'동 '+g+'등급':'분석 제외'}</span><span class="note">동 평균 지수(어르신 가중)로 매긴 426개 동 5분위 · ${MLAB[st.w]}</span></div>
-   <table class="tbl"><tr><th></th><th>처음</th><th>지금</th></tr>
-   ${(()=>{ const ef=effStats(j); const ch=(a,b)=>Math.abs(a-b)>1e-6?' style="color:#15803d;font-weight:700"':''; return `<tr><td><b>전체 취약성 지수</b> (동 평균, 어르신 가중)</td><td>${ef.h0.toFixed(2)}</td><td${ch(ef.h0,ef.h1)}>${ef.h1.toFixed(2)}${Math.abs(ef.h0-ef.h1)>1e-6?' ('+(ef.h1-ef.h0).toFixed(2)+')':''}</td></tr><tr><td><b>적응역량 부족 점수 A</b> (0~100, 낮을수록 좋음)</td><td>${ef.A0.toFixed(2)}</td><td${ch(ef.A0,ef.A1)}>${ef.A1.toFixed(2)}${Math.abs(ef.A0-ef.A1)>1e-6?' ('+(ef.A1-ef.A0).toFixed(2)+')':''}</td></tr>${isFinite(ef.g0)?`<tr><td>└ 1등급 칸(처음 기준) 평균 지수</td><td>${ef.g0.toFixed(2)}</td><td${ch(ef.g0,ef.g1)}>${ef.g1.toFixed(2)}</td></tr>`:''}<tr><td>지수가 내려간 칸</td><td>-</td><td${ef.nd?' style="color:#15803d;font-weight:700"':''}>${ef.nd}개${ef.nd?' ('+(ef.sd/ef.nd).toFixed(2)+'점)':''}${ef.nup?' · 올라간 칸 '+ef.nup:''}</td></tr>`+AIND.map(([n,f],q)=>`<tr><td>└ ${n} (동 평균)</td><td>${f(ef.I0[q])}</td><td${ch(ef.I0[q],ef.I1[q])}>${f(ef.I1[q])}</td></tr>`).join('')+(()=>{ const a=absStats(j); if(!a) return ''; const ch2=(x,y)=>Math.abs(x-y)>0.5?' style="color:#15803d;font-weight:700"':''; return `<tr><td>└ 다니는 길 햇볕 구간 (동 합계)</td><td>${fmt(a.s0)}m</td><td${ch2(a.s0,a.s1)}>${fmt(a.s1)}m</td></tr><tr><td>└ 노후 저층 지붕 면적 (동 합계)</td><td>${fmt(a.r0)}㎡</td><td${ch2(a.r0,a.r1)}>${fmt(a.r1)}㎡</td></tr>${a.g>0?`<tr><td>└ 새로 조성한 녹지 (동 합계)</td><td>0㎡</td><td style="color:#15803d;font-weight:700">${fmt(a.g)}㎡</td></tr>`:''}`; })(); })()}
-   <tr><td>1등급 칸 거주 어르신 (00시)</td><td>${fmt(B.g1[j])}명</td><td><b>${fmt(A.g1[j])}명</b></td></tr>
-   <tr><td>동 어르신 중 비율</td><td>${(B.g1[j]/Math.max(B.tot[j],1)*100).toFixed(1)}%</td><td>${(A.g1[j]/Math.max(A.tot[j],1)*100).toFixed(1)}%</td></tr>
-   <tr><td>1등급 칸 / 분석 칸</td><td>${B.n1[j]} / ${B.nC[j]}</td><td>${A.n1[j]} / ${A.nC[j]}</td></tr></table>
-   <div class="note" style="margin:4px 0">독거노인 ${dc[0]!=null?fmt(dc[0])+'명':'-'} · 기초생활수급자 ${dc[1]!=null?fmt(dc[1])+'명':'-'} (행정동 통계) · 동 어르신 약 ${fmt(A.tot[j])}명(00시, 분석 칸)</div>`;
-  if(!T) s+='<div class="note" style="margin:6px 0">이 동에는 1등급 칸이 없어 우선순위 밖이에요.</div>';
-  else { s+=`<div style="margin:8px 0 4px">${T.local?`<b>1등급 칸 거주 비율이 서울 평균보다 낮음</b> <span class="note">동 어르신 중 1등급 칸 거주 비율(${(T.share*100).toFixed(0)}%)이 서울 평균(${(A.seoul*100).toFixed(1)}%)보다 낮아요. 1등급 칸이 동 안 한곳에 몰려 있는지는 지도에서 확인해 주세요. 동 전체 유형 대신 칸 단위로 처방해요.</span>`:`대표 유형 ${typePills(T)}`}</div>
-    <div class="note">1등급 칸에 사는 어르신 중 각 유형 기준에 해당하는 칸에 사는 비율 · 한 칸이 여러 유형에 해당할 수 있어 합이 100%를 넘을 수 있어요 · 대표 = 가장 큰 유형</div>`;
-    const ord=[0,1,2,3].sort((a,b)=>A.tb[j][b]-A.tb[j][a]);
-    for(const t of ord){ const x=A.tb[j][t]; if(x<=0) continue; s+=`<div class="why"><b style="color:${TY[t].c}">${TY[t].n}</b> <b>${Math.round(x/tot*100)}%</b><div class="bar"><div style="width:${Math.round(x/tot*100)}%;background:${TY[t].c}"></div></div><div class="note">처방: ${TY[t].rx}</div></div>`; }
-    const cx=A.tm[j][4]; if(cx>0){ const lo=[0,1,2,3].filter(t=>A.tl[j][t]>0).sort((a,b)=>A.tl[j][b]-A.tl[j][a]); s+=`<div class="why"><b style="color:${COMPLEXC}">복합</b> <b>${Math.round(cx/tot*100)}%</b> <span class="note">네 유형 기준(서울 상위 20%)엔 못 미치지만 노출·민감도가 높아 1등급인 칸</span><div class="bar"><div style="width:${Math.round(cx/tot*100)}%;background:${COMPLEXC}"></div></div><div class="note">가장 가까운 유형: ${lo.map(t=>`<b style="color:${TY[t].c}">${TY[t].n} 경향</b> ${Math.round(A.tl[j][t]/tot*100)}%`).join(' · ')} · 처방: ${lo.map(t=>TY[t].rx).join(' / ')}</div></div>`; } }
+   <div class="row"><span class="grade" style="background:${GCOL[g]};${g>=4||g===0?'color:#1f2328':''}">${g?'동 '+g+'등급':'분석 제외'}</span><span class="note">동 평균 지수(어르신 가중)로 매긴 ${n}개 동 5분위 · ${MLAB[st.w]}</span></div>
+   <table class="tbl"><tr><th></th><th>처음</th><th>지금</th></tr>${t}</table>
+   <div class="note" style="margin:4px 0">바뀐 값은 초록색 · 독거노인 ${dc[0]!=null?fmt(dc[0])+'명':'-'} · 기초생활수급자 ${dc[1]!=null?fmt(dc[1])+'명':'-'} (행정동 통계)</div>`;
+  // 왜 취약한가: 처방 전 1등급 칸 수로
+  const G0w=G0[st.w]; let nA=0,n1=0; const tc=[0,0,0,0], lc=[0,0,0,0]; let cx=0;
+  for(let i=0;i<NC;i++){ if(!INM(i)||cDong[i]!==j) continue; nA++; if(G0w[i]!==1) continue; n1++; let any=false; for(let q=0;q<4;q++) if(BITS[i]>>q&1){ tc[q]++; any=true; } if(!any){ cx++; lc[LEAN(i)]++; } }
+  if(!n1) s+=`<div class="note" style="margin:6px 0">이 동 분석 칸 ${nA}개 중 1등급 칸이 없어 우선순위 밖이에요.</div>`;
+  else { s+=`<div style="margin:8px 0 4px"><b>왜 취약한가</b> · 이 동 분석 칸 <b>${nA}개</b> 중 1등급 <b>${n1}칸</b> <span class="note">(처방 전 기준)</span></div>
+     <div class="note">1등급 칸마다 어떤 유형 기준(서울 상위 20%)에 해당하는지 셌어요. 한 칸이 여러 유형에 해당할 수 있어 합이 1등급 칸 수보다 클 수 있어요.</div>`;
+    [0,1,2,3].sort((a,b)=>tc[b]-tc[a]).forEach(q=>{ if(!tc[q]) return; s+=`<div class="why"><b style="color:${TY[q].c}">${TY[q].n}</b> <b>${tc[q]}/${n1}칸</b><div class="bar"><div style="width:${Math.round(tc[q]/n1*100)}%;background:${TY[q].c}"></div></div><div class="note">처방: ${TY[q].rx}</div></div>`; });
+    if(cx){ const lo=[0,1,2,3].filter(q=>lc[q]>0).sort((a,b)=>lc[b]-lc[a]); s+=`<div class="why"><b style="color:${COMPLEXC}">복합</b> <b>${cx}/${n1}칸</b> <span class="note">네 유형 기준엔 못 미치지만 노출·민감도가 높아 1등급인 칸</span><div class="bar"><div style="width:${Math.round(cx/n1*100)}%;background:${COMPLEXC}"></div></div><div class="note">가장 가까운 유형: ${lo.map(q=>`<b style="color:${TY[q].c}">${TY[q].n} 경향</b> ${lc[q]}칸`).join(' · ')} · 처방: ${lo.map(q=>TY[q].rx).join(' / ')}</div></div>`; } }
   el.innerHTML=s; }
 // ===== 처방 목록 =====
 function actList(){ const rows=[];

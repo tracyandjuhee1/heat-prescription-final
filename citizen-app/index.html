@@ -129,6 +129,14 @@ summary:after{content:" ▾"}
 footer{font-size:14px;color:#4b5563;line-height:1.6;margin:22px 4px 0}
 footer a{color:#374151}
 .hide{display:none!important}
+.rest{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:12px 14px;margin:12px 0 0;font-size:15px;line-height:1.55}
+.rest ol{margin:6px 0 0;padding:0;list-style:none}
+.rest li{padding:6px 0;border-top:1px dashed #bbf7d0}
+.rest li:first-child{border-top:0}
+.indoor{margin-top:10px}
+.indoor ul{list-style:none;margin:8px 0 0;padding:0}
+.indoor li{padding:10px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.45}
+.indoor li small{display:block;color:var(--sub);font-size:14px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:90%;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:.95}
 .loading{font-size:14px;color:var(--sub);padding:20px 0;text-align:center}
@@ -237,6 +245,7 @@ footer a{color:#374151}
 <div class="toast" id="toast"></div>
 
 <script src="data/data.js"></script>
+<script src="data/rest.js"></script>
 <script>
 {
 // ===== 설정 =====
@@ -358,6 +367,7 @@ function drawLeaflet(){ showOnly('lmap'); const G=S.G;
   routeRuns(G,S.R,S.sk).forEach(r=>{ r.p.forEach(x=>pts.push(x)); L.polyline(r.p,{color:r.c,weight:7,opacity:.95}).addTo(lLayer); });
   const pin=(p,txt,bg)=>L.marker(p,{interactive:false,icon:L.divIcon({className:'',html:`<div style="transform:translate(-50%,-130%);display:inline-block;background:${bg};color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${txt}</div>`,iconSize:[0,0]})}).addTo(lLayer);
   pin([S.la,S.lo],'🏠 출발','#1f2328'); pin(S.goal.p,S.dest==='sh'?'❄️ 쉼터':'🌳 공원',S.dest==='sh'?'#c2410c':'#047857');
+  (S.rest||[]).forEach(r=>L.marker([r.la,r.lo],{interactive:false,icon:L.divIcon({className:'',html:`<div style="transform:translate(-50%,-50%);font-size:18px;background:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.35)">${r.ic}</div>`,iconSize:[0,0]})}).addTo(lLayer));
   lmap.invalidateSize(); lmap.fitBounds(L.latLngBounds(pts),{padding:[30,30]}); lUser=null; drawUserLeaflet(); }
 function drawUserLeaflet(){ if(!lmap||!S.user) return; if(!lUser) lUser=L.circleMarker(S.user,{radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1}).addTo(lLayer); lUser.setLatLng(S.user); if(S.follow) lmap.panTo(S.user); }
 function drawUser(){ if(mapKind==='kakao') drawUserKakao(); else if(mapKind==='osm') drawUserLeaflet(); else drawCanvas(); }
@@ -367,7 +377,8 @@ function drawKakao(){ const K=kakao.maps, el=$('kmap'); showOnly('kmap');
   if(S.Rs&&S.Rs.key!==S.R.key) kov.push(new K.Polyline({map:kmap,path:S.Rs.path.map(([u])=>LL([G.LA[u],G.LO[u]])).concat([LL([G.LA[S.Rs.path.at(-1)[1]],G.LO[S.Rs.path.at(-1)[1]]])]),strokeWeight:4,strokeColor:'#6b7280',strokeOpacity:.8,strokeStyle:'shortdash'}));
   routeRuns(G,S.R,S.sk).forEach(r=>{ r.p.forEach(p=>b.extend(LL(p))); kov.push(new K.Polyline({map:kmap,path:r.p.map(LL),strokeWeight:7,strokeColor:r.c,strokeOpacity:.95})); });
   const pin=(p,txt,bg)=>kov.push(new K.CustomOverlay({map:kmap,position:LL(p),yAnchor:1.3,content:`<div style="background:${bg};color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${txt}</div>`}));
-  pin([S.la,S.lo],'🏠 출발','#1f2328'); pin(S.goal.p,S.dest==='sh'?'❄️ 쉼터':'🌳 공원',S.dest==='sh'?'#c2410c':'#047857'); b.extend(LL([S.la,S.lo])); b.extend(LL(S.goal.p));
+  pin([S.la,S.lo],'🏠 출발','#1f2328'); pin(S.goal.p,S.dest==='sh'?'❄️ 쉼터':'🌳 공원',S.dest==='sh'?'#c2410c':'#047857');
+  (S.rest||[]).forEach(r=>kov.push(new K.CustomOverlay({map:kmap,position:LL([r.la,r.lo]),content:`<div style="transform:translate(-50%,-50%);font-size:18px;background:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.35)">${r.ic}</div>`}))); b.extend(LL([S.la,S.lo])); b.extend(LL(S.goal.p));
   kmap.relayout(); kmap.setBounds(b,30,30,30,30); drawUserKakao(); }
 function drawUserKakao(){ if(!kmap||!S.user) return; const K=kakao.maps, p=new K.LatLng(S.user[0],S.user[1]); if(!userOv) userOv=new K.CustomOverlay({position:p,content:'<div style="width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25);transform:translate(-50%,-50%)"></div>'}); userOv.setPosition(p); userOv.setMap(kmap); if(S.follow) kmap.panTo(p); }
 function drawCanvas(){ const cv=$('cv'), G=S.G, box=$('mapbox'); cv.classList.remove('hide'); const W=box.clientWidth, H=box.clientHeight, dpr=window.devicePixelRatio||1; cv.width=W*dpr; cv.height=H*dpr; const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
@@ -403,6 +414,30 @@ function cmpHtml(R,Rs,T){ if(sk<0) return `<div class="walk"><b>${mins(R.len)}�
     <tr><th>걷는 시간</th><td><b>${mins(R.len)}분</b></td><td>${mins(Rs.len)}분</td></tr>
     <tr><th>그늘</th><td><b>${a}%</b></td><td>${b}%</td></tr></tbody></table>
     <p class="shtxt">${ex<10?'👉 거리는 거의 같은데':`👉 그늘길이 <b>${fmt(ex)}m${em>0?`(약 ${em}분)`:''} 더 멀지만`} <b>그늘이 ${fmt(gs)}m 더 많아요</b>. 안내는 그늘길 기준이에요.</p>`; }
+// ===== 가는 길에 잠깐 쉴 곳 (그늘막·버스정류장, 기존 자료 표시만) =====
+function restOnRoute(){ if(typeof REST_CAN==='undefined'||!S.pts||S.pts.length<2) return []; const P=S.pts, cx=Math.cos(S.la*Math.PI/180)*111320;
+  let a0=90,a1=-90,o0=180,o1=-180; P.forEach(([a,o])=>{ a0=Math.min(a0,a); a1=Math.max(a1,a); o0=Math.min(o0,o); o1=Math.max(o1,o); }); const pa=40/110940, po=40/cx;
+  const near=(la,lo)=>{ if(la<a0-pa||la>a1+pa||lo<o0-po||lo>o1+po) return null; let best={d:1e9,along:0};
+    for(let i=1;i<P.length;i++){ const ax=(P[i-1][1]-lo)*cx, ay=(P[i-1][0]-la)*110940, bx=(P[i][1]-lo)*cx, by=(P[i][0]-la)*110940, dx=bx-ax, dy=by-ay, L2=dx*dx+dy*dy; let t=L2?-(ax*dx+ay*dy)/L2:0; t=Math.max(0,Math.min(1,t)); const d=Math.hypot(ax+t*dx,ay+t*dy); if(d<best.d) best={d,along:S.cum[i-1]+t*(S.cum[i]-S.cum[i-1])}; }
+    return best; };
+  const out=[], total=S.cum.at(-1);
+  REST_CAN.forEach(([la,lo,c])=>{ const r=near(la,lo); if(r&&r.d<=25&&r.along>20&&r.along<total-20) out.push({ic:'⛱',kind:'can',la,lo,c,along:r.along}); });
+  REST_BUS.forEach(([n,la,lo])=>{ const r=near(la,lo); if(r&&r.d<=30&&r.along>20&&r.along<total-20) out.push({ic:'🚏',kind:'bus',n,la,lo,along:r.along}); });
+  out.sort((a,b)=>a.along-b.along); const keep=[]; out.forEach(o=>{ if(!keep.some(k=>k.kind===o.kind&&(Math.abs(k.along-o.along)<40||(o.n&&k.n===o.n)))) keep.push(o); }); return keep.slice(0,8); }
+function renderRest(){ const el=$('restBox'); if(!el) return; S.rest=restOnRoute();
+  if(!S.rest.length){ el.innerHTML=S.cum&&S.cum.at(-1)>300?'<div class="rest">🪑 <b>가는 길에 쉴 곳</b>: 이 길 위에는 그늘막·버스정류장 자료가 없어요. 힘들면 건물 그늘에서 잠깐 쉬어 가세요.</div>':''; return; }
+  el.innerHTML=`<div class="rest">🪑 <b>가는 길에 잠깐 쉴 곳 ${S.rest.length}곳</b> <small style="color:var(--sub)">(지도의 ⛱·🚏 표시)</small><ol>${S.rest.map(r=>`<li>${r.ic} ${r.kind==='can'?`그늘막${r.c>1?' '+r.c+'개':''}`:`버스정류장 <b>${esc(r.n)}</b>`} · 출발 후 약 <b>${fmt(r10(r.along))}m</b> (걸어서 ${mins(r.along)}분)</li>`).join('')}</ol><p class="hint" style="margin:6px 0 0">공식 무더위쉼터가 아니에요. 그늘막은 계절·날씨에 따라 접혀 있을 수 있고, 정류장은 지붕·의자 여부가 곳마다 달라요.</p></div>`; }
+// ===== 갈 쉼터가 없을 때: 근처 냉방 실내 찾아보기 (안내만, 분석·쉼터 목록에는 넣지 않아요) =====
+function indoorHtml(){ return `<div class="indoor"><button class="btn sec wide" data-indoor="1">🏬 근처 냉방 실내(도서관·대형마트) 찾아보기</button><p class="hint" style="margin:6px 2px 0">공식 무더위쉼터가 아니에요. 이용 가능 여부와 운영시간은 직접 확인하세요.</p><div class="indoorList"></div></div>`; }
+async function indoorSearch(box){ const list=box.querySelector('.indoorList'), km=`https://map.kakao.com/link/search/${encodeURIComponent('도서관')}`;
+  list.innerHTML='<p class="loading">근처 실내 장소를 찾는 중…</p>';
+  const ok=await kakaoReady(); if(!ok||!window.kakao||!kakao.maps.services){ list.innerHTML=`<p class="hint">검색을 불러오지 못했어요. <a href="${km}" target="_blank" rel="noopener">카카오맵에서 도서관 찾기</a></p>`; return; }
+  const P=new kakao.maps.services.Places(), St=kakao.maps.services.Status, loc=new kakao.maps.LatLng(S.la,S.lo), opt={location:loc,radius:1500,sort:kakao.maps.services.SortBy.DISTANCE};
+  const a=await new Promise(r=>P.categorySearch('MT1',(d,st_)=>r(st_===St.OK?d:[]),opt)), b=await new Promise(r=>P.keywordSearch('도서관',(d,st_)=>r(st_===St.OK?d:[]),opt));
+  const all=[...a.map(x=>({...x,ic:'🛒'})),...b.map(x=>({...x,ic:'📚'}))].sort((x,y)=>+x.distance-+y.distance).slice(0,6);
+  list.innerHTML=all.length?`<ul>${all.map(x=>`<li>${x.ic} <b>${esc(x.place_name)}</b> · 직선 ${fmt(r10(+x.distance))}m<small>${esc(x.road_address_name||x.address_name||'')}${x.phone?` · <a href="tel:${esc(x.phone.replace(/[^0-9+]/g,''))}">📞 ${esc(x.phone)}</a>`:''} · <a href="${esc(x.place_url)}" target="_blank" rel="noopener">카카오맵에서 보기</a></small></li>`).join('')}</ul><p class="hint">카카오맵 장소 검색 결과예요. 공식 무더위쉼터가 아니고, 냉방·이용 가능 여부는 가기 전에 확인하세요.</p>`
+    :`<p class="hint">1.5km 안에서 찾지 못했어요. <a href="${km}" target="_blank" rel="noopener">카카오맵에서 찾기</a></p>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-indoor]'); if(b){ b.classList.add('hide'); indoorSearch(b.parentElement); } });
 async function computeRoute(){ const T=clock(); sk=sunKey(T.h); S.sk=sk; $('routeMain').innerHTML='<p class="loading">그늘길을 찾는 중…</p>'; $('navBtns').innerHTML=''; $('steps').innerHTML='';
   if(!S.G) S.G=await buildGraph(S.la,S.lo); const G=S.G;
   if(!G){ $('routeMain').innerHTML=location.protocol==='file:'?'<p class="meta" style="color:#b91c1c">파일로 열어서 길 자료를 못 불러왔어요. <a href="https://heat-prescription.tracyandjuhee1.workers.dev/">heat-prescription.tracyandjuhee1.workers.dev</a> 주소로 열어 주세요.</p>':'<p class="meta">길 자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'; $('mapbox').classList.add('hide'); return; }
@@ -420,11 +455,11 @@ async function computeRoute(){ const T=clock(); sk=sunKey(T.h); S.sk=sk; $('rout
   let head=`<h3>${esc(g.name)}</h3><div class="meta">`;
   if(g.s) head+=`<span class="tag ${g.o.open?'open':'closed'}">${OPEN_TXT(g.o)}</span><span class="tag note">${esc(TYPE_NOTE[g.s[1]]||g.s[2])}</span><br>${esc(g.s[6]||'')}`;
   else head+=`<span class="tag note">${esc(g.pk[1]||PKIND[g.pk[2]]||'공원')} · ${g.pk[5]>=10000?(g.pk[5]/10000).toFixed(1)+'ha':fmt(g.pk[5])+'㎡'}</span><br>그늘이 많은 아침·저녁 시간에 가는 걸 추천해요.`;
-  head+='</div>'+(note?`<p class="act warn">⚠️ ${note}</p>`:'');
+  head+='</div>'+(note?`<p class="act warn">⚠️ ${note}</p>${indoorHtml()}`:'');
   if(g.s) head+=infoBox(g,'r');
-  head+=cmpHtml(R,Rs,T);
+  head+=cmpHtml(R,Rs,T)+'<div id="restBox"></div>';
   if(sk>=0){ head+=`<label class="shtxt" style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" id="shadeMax" ${S.shadeMax?'checked':''} style="width:24px;height:24px;flex:none;margin-top:1px"><span><b>더 그늘 우선</b> · 햇볕 구간을 1.5배 멀게 쳐서 그늘을 더 찾아요. 최단 경로보다 최대 20%까지만 돌아가요.<br><small style="color:var(--sub)">기본값 1.163은 연구(Melnikov 외 2022) 평균이고, 1.5는 근거 기준이 아니라 더위가 힘든 분이 직접 고르는 옵션이에요.</small></span></label>${capNote?`<p class="shtxt" style="color:#b45309">${capNote}</p>`:''}`; }
-  $('routeMain').innerHTML=head; fillPhones(); if($('shadeMax')) $('shadeMax').onchange=e=>{ S.shadeMax=e.target.checked; try{ localStorage.setItem('hp_shademax',S.shadeMax?'1':'0'); }catch(_){} stopNav(); computeRoute(); };
+  $('routeMain').innerHTML=head; fillPhones(); renderRest(); if($('shadeMax')) $('shadeMax').onchange=e=>{ S.shadeMax=e.target.checked; try{ localStorage.setItem('hp_shademax',S.shadeMax?'1':'0'); }catch(_){} stopNav(); computeRoute(); };
   $('navBtns').innerHTML=`<button class="btn go wide" id="startNav">🧭 그늘길 따라 안내 시작</button><button class="btn sec wide small" id="simNav">▶ 걷기 미리보기 (위치 없이 화면으로 따라가기)</button><a class="btn sec wide small" href="${dirLink(g.name,g.p[0],g.p[1])}" target="_blank" rel="noopener">카카오맵 최단 경로로 보기 <span style="font-weight:500;color:var(--sub)">(그늘길과 다를 수 있어요)</span></a>`;
   $('startNav').onclick=startNav; $('simNav').onclick=startSim;
   $('steps').innerHTML=S.steps.map((s,i)=>{ const t=stepText(s,i,S.steps,g.name); return `<li data-s="${i}"><span class="ic">${t.ic}</span><div><b>${t.main}</b>${t.sub?`<small>${t.sub}</small>`:''}</div></li>`; }).join('');
@@ -503,7 +538,7 @@ function renderTimes(){ const times=computeTimes(); const T=clock();
     h+=x.sk>=0?`<div><dt>🌳 그늘</dt><dd>길의 <b>${pct(x.R)}%</b>가 그늘 · 햇볕 아래 ${fmt(r10(x.R.len-x.R.shade))}m</dd></div>`:`<div><dt>🌳 그늘</dt><dd>해가 진 시간이라 그늘 대신 가장 짧은 길이에요</dd></div>`;
     h+=`<div><dt>🕘 운영시간</dt><dd>${esc(g.o.txt)} <small>자료에 적힌 시간이에요. 실시간 운영 여부가 아니에요.</small></dd></div>`;
     h+=`<div><dt>📄 정보 기준</dt><dd>${DATA_INFO.src} <small>${asofTxt()}</small></dd></div>`; }
-  h+=`</dl><p class="act${a.warn?' warn':''}">👉 ${esc(a.t)}</p>`;
+  h+=`</dl><p class="act${a.warn?' warn':''}">👉 ${esc(a.t)}</p>`+(x.none||x.closed?indoorHtml():'');
   if(!x.none) h+=`<div class="ph" data-ph="${x.R.t.i}" style="margin-top:10px"></div><button class="btn go wide" id="toRoute">🗺 길 안내 보기 (최단 경로와 그늘길 비교)</button>`;
   $('topBody').innerHTML=h; if($('toRoute')) $('toRoute').onclick=()=>{ if(S.dest!=='sh'){ S.dest='sh'; $('dest').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d==='sh')); S.forced=null; computeRoute(); } $('routeCard').scrollIntoView({behavior:'smooth',block:'start'}); };
   // 시간대 표

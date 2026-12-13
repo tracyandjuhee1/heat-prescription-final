@@ -560,7 +560,7 @@ function act(fn,label){ const j=st.dong, g0=g1Stats(j), u0=j>=0?cur.unc[j]:cur.t
   if(isFinite(s0)&&isFinite(s1)&&Math.abs(s1-s0)>=0.0005) parts.push(`다니는 길 햇볕 비율 <b>${s1<s0?'▼':'▲'} ${(Math.abs(s1-s0)*100).toFixed(1)}%p</b>`);
   { const ab1=absStats(j); if(ab0&&ab1){ if(Math.abs(ab1.s1-ab0.s1)>=1) parts.push(`다니는 길 햇볕 구간 <b>${ab1.s1<ab0.s1?'▼':'▲'} ${fmt(Math.abs(ab1.s1-ab0.s1))}m</b> (${fmt(ab0.s1)}→${fmt(ab1.s1)}m)`); if(Math.abs(ab1.r1-ab0.r1)>=1) parts.push(`노후 저층 지붕 <b>${ab1.r1<ab0.r1?'▼':'▲'} ${fmt(Math.abs(ab1.r1-ab0.r1))}㎡</b>`); if(Math.abs(ab1.g-ab0.g)>=1) parts.push(`조성 녹지 <b>${ab1.g>ab0.g?'▲':'▼'} ${fmt(Math.abs(ab1.g-ab0.g))}㎡</b>`); } }
   if(c0!=null){ const c1=cov18(j).n1; if(Math.abs(c1-c0)>=0.5) parts.push(`18시 쉼터 닿는 어르신 <b>${c1>c0?'▲':'▼'} ${fmt(Math.abs(c1-c0))}명</b>`); }
-  toast(`${label} → ${where}: ${parts.join(' · ')||'변화 없음'}`); }
+  toast(`${label} → ${where}: ${parts.join(' · ')||(st.mode==='ext'?'처방은 들어갔지만 숫자는 그대로예요. 이 쉼터 10분 거리 어르신은 18시에도 이미 다른 열린 쉼터가 있어요. 오른쪽 "이 동의 최적 위치 보기"로 효과 있는 쉼터를 찾아 보세요.':'변화 없음')}`); }
 function toast(t){const e=document.getElementById('toast');e.innerHTML=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),5000)}
 // ===== 클릭 =====
 function selectDong(j,fly){ const changed=j!==st.dong; st.dong=j; st.reach=null; if(changed){ st.pcell=-1; lastCell=-1; drawPcell(); gsSel=null; const gb=document.getElementById('gSlider'); if(gb) gb.classList.add('hide'); } optLayer.clearLayers(); syncSelects(); drawSel(); drawNet();
@@ -584,7 +584,7 @@ map.on('click',e=>{ const la=e.latlng.lat, lo=e.latlng.lng; if(st.tab==='data') 
   if(st.tab==='cit'){ const j=dongAt(la,lo); if(j>=0&&j!==st.dong){ st.dong=j; syncSelects(); drawSel(); drawNet(); } setHome(la,lo,false); renderCitizen(); return; }
   const inBox=st.dong>=0&&(()=>{ const [a,b,c,d]=dongBox(st.dong); return la>=a&&la<=b&&lo>=c&&lo<=d; })();
   const jc=dongAt(la,lo); if(st.dong<0){ if(jc>=0){ selectDong(jc,true); if(st.mode!=='none') toast(`${DONG[jc][1]}을(를) 골랐어요. 이제 동 안을 누르면 처방이 들어가요.`); } return; }
-  if(jc!==st.dong&&st.mode!=='none'&&!(st.mode==='roof'&&roofAt(la,lo)>=0)){ toast('고른 동 안을 눌러 주세요. 다른 동은 오른쪽 순위 목록이나 구·동 선택에서 바꿔요.'); return; }
+  if(jc!==st.dong&&st.mode!=='none'&&st.mode!=='ext'&&st.mode!=='open'&&!(st.mode==='roof'&&roofAt(la,lo)>=0)){ toast('고른 동 안을 눌러 주세요. 다른 동은 오른쪽 순위 목록이나 구·동 선택에서 바꿔요.'); return; }
   if(st.mode==='tree'||st.mode==='canopy'){ const e_=nearestRouteEdge(la,lo); if(e_<0){ toast('색칠된 길(이 동 어르신이 걸어서 600m 안에 쓰는 길)을 눌러 주세요.'); return; }
     if(st.mode==='tree'){ if(NOTREE[e_]&&!st.trees.has(e_)){ toast(NOTREE[e_]&2?'아파트 단지·대형 시설 안 길이라 가로수를 심을 수 없어요 (사유지).':'건물 안·횡단보도·육교·고가·교량·터널·공원 안 길이라 가로수를 심을 수 없어요.'); return; } act(()=>{ st.trees.has(e_)?st.trees.delete(e_):st.trees.add(e_); },'가로수'); } else act(()=>{ const c=st.canopy.get(e_)||0; if(c>=3) st.canopy.delete(e_); else st.canopy.set(e_,c+1); },'그늘막'); return; }
   if(st.mode==='roof'){ let best=roofAt(la,lo),bd=best>=0?0:40; for(let i=0;i<NC;i++){ if(cDong[i]!==st.dong) continue; for(const b of cellBld[i]){ const d=mDist(la,lo,BLD.la[b],BLD.lo[b]); if(d<bd){bd=d;best=b;} } }
@@ -594,7 +594,7 @@ map.on('click',e=>{ const la=e.latlng.lat, lo=e.latlng.lng; if(st.tab==='data') 
     const ef=greenEffect(best); if(!ef.ok){ toast('이 후보지는 보행 네트워크와 이어지지 않아 계산할 수 없어요.'); return; }
     if(!st.greens.some(g=>g.q===best.q)){ const w=greenGain(best,ef,null).w; act(()=>st.greens.push({q:best.q,kind:best.kind,la:best.la,lo:best.lo,add:best.add,ef,w}),`녹지 조성 ${fmt(best.add)}㎡ (녹지 접근 개선: 걸어서 600m 안 녹지가 늘어나는 어르신 약 ${fmt(w)}명) · 아래 슬라이더로 면적을 바꿔 보세요`); }
     gsOpen(best); return; }
-  if(st.mode==='ext'){ toast('연장 운영은 공공시설 쉼터(청록 점)를 눌러 주세요.'); return; }
+  if(st.mode==='ext'){ const tol=Math.max(40,22*156543*Math.cos(la*Math.PI/180)/Math.pow(2,map.getZoom())); let best=-1,bd=tol; SH.forEach((s_,i)=>{ if(s_.t!=='p') return; const d=mDist(la,lo,s_.la,s_.lo); if(d<bd){bd=d;best=i;} }); if(best<0){ toast('연장 운영은 공공시설 쉼터(청록 점) 가까이를 눌러 주세요. 18시에는 닫힌 쉼터가 속이 빈 원으로 보여요.'); return; } onShelter(best); return; }
   if(st.mode==='open'){ let best=-1,bd=40; SH.forEach((s_,i)=>{ if(s_.t!=='m') return; const d=mDist(la,lo,s_.la,s_.lo); if(d<bd){bd=d;best=i;} }); if(best<0){ toast('경로당 개방은 회색 점(회원 이용 경로당) 가까이를 눌러 주세요. 확대하면 잘 보여요.'); return; } onShelter(best); return; }
   if(st.mode!=='add'&&st.mode!=='smart') return;
   let p={la,lo,bus:''}; if(st.mode==='smart'){ const [bi,bd]=nearestBus(la,lo); if(bi<0||bd>80){ toast('스마트쉼터는 버스정류장 80m 안에만 놓을 수 있어요. 확대하면 정류장(네모)이 보여요.'); return; } p={la:BUS[bi][1],lo:BUS[bi][2],bus:BUS[bi][0]}; }
@@ -608,7 +608,7 @@ function roofAt(la,lo){ const D=CS.data; if(!D||CS.j!==st.dong) return -1; const
   return -1; }
 function onShelter(i){ if(st.tab==='cit') return; if(st.tab==='data'){ const s=SH[i]; L.popup().setLatLng([s.la,s.lo]).setContent(`<b>${s.n}</b><br>${s.k}${s.t==='m'?' · 회원 이용 시설 (계산 제외)':''}`).openOn(map); return; } const s=SH[i];
   if(st.mode==='open'){ if(s.t!=='m'){ toast('경로당 개방은 회색 점(회원 이용 경로당)만 할 수 있어요.'); return; } act(()=>{ if(st.open.has(i)) st.open.delete(i); else st.open.set(i,mCatch(i)); },`${s.n} 누구나 이용`); return; }
-  if(st.mode==='ext'){ if(s.t!=='p'){ toast('연장 운영은 공공시설 쉼터만 할 수 있어요 (청록 점).'); return; } act(()=>{ st.ext.has(i)?st.ext.delete(i):st.ext.add(i); },`${s.n} 21시까지 연장`); return; }
+  if(st.mode==='ext'){ if(s.t!=='p'){ toast('연장 운영은 공공시설 쉼터만 할 수 있어요 (청록 점).'); return; } if(!st.ext.has(i)&&openAt(s,2,18)&&openAt(s,2,20.5)){ toast(`${s.n}은(는) 이미 평일 저녁에도 열어서 연장할 필요가 없어요. 18시에 닫는 쉼터(속이 빈 청록 원)를 눌러 보세요.`); return; } act(()=>{ st.ext.has(i)?st.ext.delete(i):st.ext.add(i); },`${s.n} 21시까지 연장`); return; }
   if(s.t==='m'){ L.popup().setLatLng([s.la,s.lo]).setContent(`<b>${s.n}</b><br>회원 이용 시설이라 계산에서 빠져 있어요.`).openOn(map); return; }
   const c=catchment([[shNode[i],shSnap[i]]],1000,false); st.reach={nd:c.nd}; drawReach();
   let n=0; for(let j=0;j<c.K.length;j++) if(c.D[j]<=st.r) n+=W[c.K[j]];
@@ -1192,7 +1192,7 @@ document.getElementById('methods').innerHTML=`
 <p><b>처방 효과</b>: 처방 전 표준화 기준값과 1등급 경계 점수를 고정하고, 바뀐 지표만 다시 계산해 1등급에서 벗어난 칸·어르신 수로 보여 줘요. 쉼터(평일 9~18시)·스마트쉼터(24시간, 5분=300m)는 경사 보정 거리와 햇볕 경로를, 가로수(링크 길이의 50% 그늘: 수관 폭 = 수고 8m의 약 0.5배 ≈ 4m, 식재 간격 6~8m 권고 중 8m)·그늘막(5m)은 그 칸의 다니는 길 햇볕 비율을, 쿨루프는 그 건물 지붕 면적만큼 노후 저층 지붕 비율을, 녹지 조성은 아직 녹지가 아닌 공공공지(30m NDVI 식생 50% 미만)를 조성한 면적만큼 걸어서 600m 안 녹지 면적을 바꿔요. 이미 식생이 있는 공공공지는 지금 녹지로 세고 후보에서 빼요. 경로당 개방은 쉼터 거리를, 연장 운영은 18시 쉼터 도달만 바꿔요(14시 지수는 그대로).</p>
 <p><b>한계</b>: 기상청 기온은 칸 사이 차이가 작아요(보간 자료). 도보 네트워크는 2020년 자료예요. 건물 높이의 22%는 3m 기본값이고 130m 넘는 건물의 18시 그림자는 잘려요. 회원 이용 시설(경로당·복지관)을 넣으면 쉼터 밖 어르신이 크게 줄어요(한계로 명시). 녹지 조성의 기온 효과, 쿨루프의 실내 온도 효과는 지수에 직접 넣지 않았어요. 다니는 길 가중은 최단 경로 가정이고, 가로수 50%는 다 자란 나무 기준이라 새로 심은 나무는 처음 몇 년 더 작아요.</p>`;
 
-window.__dbg={gsOpen,PARK,NOTREE,CSd:()=>CS,oldMatch,roofAt,drawOffShade,cellPack,trialMean,inCell,INM,BOX,gEf,greenGain,NHOST,HOSTS,optOpen,bestCell,dongMean,actList,onShelter,EL,CS,cit,st,BLD,CAND,SH,cellBld,cDong,NC,DONG,BUS,optimize,g1Stats,optShelter,optExt,optGreen,optRoof,selectDong,setTime,act,get walk(){return walkCur},get cur(){return cur}};
+window.__dbg={map,gsOpen,PARK,NOTREE,CSd:()=>CS,oldMatch,roofAt,drawOffShade,cellPack,trialMean,inCell,INM,BOX,gEf,greenGain,NHOST,HOSTS,optOpen,bestCell,dongMean,actList,onShelter,EL,CS,cit,st,BLD,CAND,SH,cellBld,cDong,NC,DONG,BUS,optimize,g1Stats,optShelter,optExt,optGreen,optRoof,selectDong,setTime,act,get walk(){return walkCur},get cur(){return cur}};
 recompute(); syncSelects(); renderIndList(); indCard(); offRxCard(); setTab('data'); document.getElementById('loading').remove();
 })();
 </script>

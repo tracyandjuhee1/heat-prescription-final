@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#c2410c">
+<title>내 손 안의 폭염처방전</title>
+<meta name="claude:search" content="서울 시민용 모바일 폭염 안내 페이지입니다. 주소나 동 이름을 넣으면 그 동네의 폭염 위험 단계와 가장 가까운 무더위쉼터·공원까지 그늘이 많은 길을 지도에 그려 주고, 걸어가는 동안 위치를 따라가며 갈림길 안내를 보여 줍니다. 오늘 지킬 행동 수칙도 카드로 보여 줍니다.">
+<style>
+:root{--ink:#1f2328;--sub:#5b6370;--line:#ece7e1;--bg:#fbf7f3;--card:#fff;--hot:#c2410c;--hot2:#fff1e6;--ok:#047857;--ok2:#e7f6ef;--blue:#1d4ed8;--shade:#1d4ed8;--sun:#ef4444}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%;word-break:keep-all;overflow-x:clip}
+.wrap{max-width:480px;margin:0 auto;padding:0 16px 40px}
+header{padding:28px 4px 18px}
+.eyebrow{display:inline-block;font-size:13px;font-weight:700;color:var(--hot);background:var(--hot2);padding:4px 10px;border-radius:999px}
+h1{font-size:28px;line-height:1.25;margin:10px 0 8px;letter-spacing:-.5px}
+.lead{font-size:16px;line-height:1.55;color:var(--sub);margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.search{display:flex;gap:8px}
+.search input{flex:1;font-size:17px;padding:14px;border:2px solid #e3ddd6;border-radius:14px;background:#fff;outline:none;color:var(--ink)}
+.search input:focus{border-color:var(--hot)}
+.btn{appearance:none;border:0;border-radius:14px;font-size:16px;font-weight:700;padding:14px 16px;cursor:pointer;font-family:inherit;min-height:48px}
+.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #fb923c;outline-offset:2px}
+.btn.pri{background:var(--hot);color:#fff}
+.btn.sec{background:#f3eee8;color:var(--ink)}
+.btn.go{background:var(--shade);color:#fff}
+.btn.wide{width:100%;display:block;text-align:center;text-decoration:none;margin-top:10px}
+.btn.small{font-size:14px;padding:10px 12px;min-height:44px}
+.loc{margin-top:10px;width:100%}
+.hint{font-size:13px;color:var(--sub);margin:10px 2px 0;line-height:1.6}
+.hint a{color:var(--hot);font-weight:700}
+ul.res{list-style:none;margin:10px 0 0;padding:0}
+ul.res li{padding:12px 6px;border-top:1px solid var(--line);cursor:pointer;line-height:1.4}
+ul.res li:first-child{border-top:0}
+ul.res li b{font-size:16px}
+ul.res li span{font-size:13px;color:var(--sub);display:block}
+.where{font-size:14px;color:var(--sub);margin:4px 2px 0}
+.where b{color:var(--ink)}
+.step{font-size:13px;font-weight:800;color:var(--hot);letter-spacing:.3px;margin:0 0 6px}
+.risk{display:flex;align-items:center;gap:14px}
+.badge{flex:none;width:84px;height:84px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800}
+.badge .lv{font-size:13px;opacity:.9}
+.badge .w{font-size:21px;margin-top:2px}
+.risk h2{font-size:20px;margin:0 0 4px;line-height:1.35}
+.risk p{margin:0;color:var(--sub);font-size:14px;line-height:1.5}
+.scale{display:flex;gap:4px;margin:16px 0 4px}
+.scale div{flex:1;height:10px;border-radius:5px;opacity:.28}
+.scale div.on{opacity:1;outline:2px solid #1f2328;outline-offset:1px}
+.scalel{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+.why{margin:14px 0 0;padding:0;list-style:none}
+.why li{font-size:15px;line-height:1.5;padding:8px 0 8px 28px;position:relative;border-top:1px dashed var(--line)}
+.why li:before{content:attr(data-i);position:absolute;left:0;top:7px}
+.place h3{font-size:19px;margin:2px 0 4px;line-height:1.35}
+.place .meta{font-size:14px;color:var(--sub);line-height:1.5}
+.walk{display:flex;align-items:baseline;gap:6px;margin:12px 0 2px;flex-wrap:wrap}
+.walk b{font-size:34px;letter-spacing:-1px}
+.walk span{font-size:15px;color:var(--sub)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;margin:0 4px 2px 0;vertical-align:1px}
+.tag.open{background:var(--ok2);color:var(--ok)}
+.tag.closed{background:#f1f1f1;color:#6b7280}
+.tag.note{background:#eef2ff;color:#3730a3}
+.tag.cool{background:#e0f2fe;color:#075985}
+.seg{display:flex;gap:6px;margin:4px 0 12px;flex-wrap:wrap}
+.seg button{flex:1;appearance:none;border:1px solid #e3ddd6;background:#fff;border-radius:12px;padding:10px 4px;font-size:14px;font-weight:700;color:var(--sub);cursor:pointer;font-family:inherit;min-height:44px}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.shbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 4px;background:#fde2e2}
+.shbar div{background:var(--shade)}
+.shtxt{font-size:14px;color:var(--sub);line-height:1.5}
+.shtxt b{color:var(--ink)}
+.mapbox{position:relative;margin-top:12px;border-radius:16px;overflow:hidden;background:#f2efe9;height:300px}
+.mapbox>div,.mapbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:8px 2px 0}
+.legend i{display:inline-block;width:18px;height:5px;border-radius:3px;vertical-align:middle;margin-right:4px}
+.steps{list-style:none;margin:10px 0 0;padding:0;counter-reset:s}
+.steps li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+.steps li:first-child{border-top:0}
+.steps .ic{flex:none;width:30px;height:30px;border-radius:10px;background:#f3eee8;display:flex;align-items:center;justify-content:center;font-size:16px}
+.steps small{display:block;color:var(--sub);font-size:13px}
+.steps li.now{background:#eff6ff;margin:0 -8px;padding:10px 8px;border-radius:12px}
+.nav{background:#111827;color:#fff;border-radius:18px;padding:14px 16px;margin:12px 0 0;scroll-margin-top:12px}
+.nav .big{font-size:21px;font-weight:800;line-height:1.35}
+.nav .small{font-size:14px;opacity:.85;margin-top:4px;line-height:1.5}
+.nav .row{display:flex;gap:8px;margin-top:10px}
+.nav .row .btn{flex:1;font-size:14px;padding:10px;min-height:44px}
+.nav .warn{background:#fbbf24;color:#111;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px;font-weight:700}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{font-size:14px;font-weight:700;color:var(--sub);cursor:pointer;list-style:none;min-height:32px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:" ▾"}
+.alt{padding:10px 0;border-bottom:1px dashed var(--line);font-size:15px;line-height:1.45;display:flex;justify-content:space-between;gap:10px}
+.alt:last-child{border-bottom:0}
+.alt small{display:block;color:var(--sub);font-size:13px}
+.alt button{flex:none;font-size:13px;font-weight:700;color:var(--blue);background:none;border:0;cursor:pointer;font-family:inherit;min-height:44px}
+.tips{list-style:none;margin:6px 0 0;padding:0}
+.tips li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.tips li:first-child{border-top:0}
+.tips .ic{flex:none;font-size:26px;line-height:1.2}
+.tips small{display:block;color:var(--sub);font-size:13px}
+.sos{background:#fff5f5;border-color:#fde2e2}
+.sos h3{margin:0 0 6px;font-size:17px;color:#b91c1c}
+.sos p{margin:0;font-size:14px;line-height:1.55;color:#4b5563}
+.sos a.btn{background:#dc2626;color:#fff}
+.share{display:flex;gap:8px}
+.share .btn{flex:1}
+footer{font-size:12px;color:#8a8f98;line-height:1.6;margin:22px 4px 0}
+footer a{color:#6b7280}
+.hide{display:none!important}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:90%;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:.95}
+.loading{font-size:14px;color:var(--sub);padding:20px 0;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">🌡️ 서울 폭염 대비</span>
+    <h1>내 손 안의<br>폭염처방전</h1>
+    <p class="lead">집 주소만 넣으면 우리 동네 폭염 위험과, 가장 가까운 쉼터까지 <b>그늘이 많은 길</b>을 알려드려요.</p>
+  </header>
+
+  <section class="card" id="find">
+    <div class="search">
+      <input id="q" type="search" placeholder="아파트 이름, 도로명주소, 동 이름" autocomplete="off" enterkeyhint="search">
+      <button class="btn pri" id="go">찾기</button>
+    </div>
+    <button class="btn sec loc" id="me">📍 지금 내 위치로 보기</button>
+    <ul class="res" id="res"></ul>
+    <p class="hint" id="hint">예시로 바로 보기: <a href="#" data-ex="37.624,126.92702,은평구 불광2동">불광동</a> · <a href="#" data-ex="37.47832,126.94563,관악구 청룡동">청룡동</a> · <a href="#" data-ex="37.572,127.01376,종로구 창신1동">창신동</a></p>
+  </section>
+
+  <div id="out" class="hide">
+    <p class="where">📍 <b id="placeName"></b> <span id="placeDong"></span> · <a href="#find" id="again">다시 찾기</a></p>
+
+    <section class="card">
+      <p class="step">진단 · 우리 집 주변 폭염 위험</p>
+      <div class="risk">
+        <div class="badge" id="badge"><span class="lv">폭염 위험</span><span class="w" id="badgeW"></span></div>
+        <div><h2 id="riskTitle"></h2><p id="riskSub"></p></div>
+      </div>
+      <div class="scale" id="scale"></div>
+      <div class="scalel"><span>낮음</span><span>높음</span></div>
+      <ul class="why" id="why"></ul>
+    </section>
+
+
+    <section class="card place" id="routeCard">
+      <p class="step">처방 ① 더울 땐 여기로 · 그늘길 안내</p>
+      <div class="seg" id="dest"><button data-d="sh" class="on">❄️ 무더위쉼터</button><button data-d="pk">🌳 공원</button></div>
+      <div class="seg" id="when"></div>
+      <div id="routeMain"><p class="loading">길을 찾는 중…</p></div>
+      <div class="nav hide" id="nav" aria-live="polite"></div>
+      <div class="mapbox" id="mapbox"><canvas id="cv"></canvas><div id="kmap" class="hide"></div></div>
+      <div class="legend"><span><i style="background:var(--shade)"></i>그늘 많은 구간</span><span><i style="background:#60a5fa"></i>조금 그늘</span><span><i style="background:var(--sun)"></i>햇볕 구간</span><span><i style="background:repeating-linear-gradient(90deg,#9ca3af 0 4px,transparent 4px 7px)"></i>최단 경로</span></div>
+      <div id="navBtns"></div>
+      <details id="stepBox"><summary>갈림길 안내 전체 보기</summary><ol class="steps" id="steps"></ol></details>
+      <details id="altBox"><summary>다른 곳 더 보기</summary><div id="alts"></div></details>
+    </section>
+
+    <section class="card">
+      <p class="step">처방 ② 오늘 꼭 지킬 일</p>
+      <ul class="tips" id="tips"></ul>
+    </section>
+
+    <section class="card sos">
+      <h3>🚨 이럴 땐 바로 119</h3>
+      <p>어지럽고 메스꺼움, 두통, 땀이 안 나고 몸이 뜨거움, 의식이 흐려짐. 시원한 곳에 눕히고 옷을 느슨하게 한 뒤 바로 신고하세요.</p>
+      <a class="btn wide" href="tel:119">119에 전화하기</a>
+    </section>
+
+    <section class="card">
+      <p class="step">가족과 나누기</p>
+      <p class="hint" style="margin:0 0 10px">부모님 댁 주소로 찾았다면 이 처방전을 그대로 보내 드리세요.</p>
+      <div class="share"><button class="btn pri" id="share">처방전 보내기</button><button class="btn sec" id="copy">링크 복사</button></div>
+    </section>
+  </div>
+
+  <footer>
+    폭염 위험 단계는 서울 250m 격자별 고령자 폭염 취약성 지수(노출·민감도·적응역량, 범주 간 가중치는 Kwon et al. 2020 AHP, 범주 안은 같은 가중치)를 서울 안에서 5단계로 나눈 값이에요. 실제 기온이 아니라 동네의 상대적인 취약함을 뜻해요.<br>
+    그늘길은 서울 보행 네트워크(경사 보정)에 건물·가로수·그늘막 그림자(8월 1일 해 위치)를 더해, 햇볕 구간을 1.163배 멀게 느낀다고 보고 가장 덜 힘든 길을 고른 거예요. 걷는 시간은 분당 60m로 어림했어요. 카카오맵 길찾기는 출발·도착만 받아 자기 기준 최단 경로를 다시 계산해서, 이 그늘길과 다를 수 있어요.<br>
+    자료: 행정안전부 무더위쉼터, 서울시 도시계획 공원·녹지, 기상청 체감온도(2026년 7~8월 평균), 통계청 인구 · 운영시간은 바뀔 수 있으니 방문 전 확인하세요.<br>
+    <a href="https://seoul-climate-blindspot.tracyandjuhee1.workers.dev" target="_blank" rel="noopener">분석 자료 전체 보기 (기후위기의 사각지대)</a>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data/data.js"></script>
+<script>
+{
+// ===== 설정 =====
+const KAKAO_JS_KEY='1613c85db7c19fdb0be37b32be5fc8cf';
+const SEOUL_RECT='126.76,37.42,127.19,37.71';
+const WALK=60, ALPHA=0.163, REACH=1400;
+const KAKAO_OK=(location.protocol==='http:'&&location.hostname==='localhost')||/^(tracyandjuhee1\.github\.io|[a-z0-9-]+\.tracyandjuhee1\.workers\.dev)$/.test(location.hostname);
+const LEVEL=[null,
+  {w:'매우 높음',c:'#9a1b0c',t:'서울에서 폭염에 가장 취약한 동네예요',s:'서울 동네 5곳 중 가장 위험한 1곳에 들어요. 낮 시간 외출을 줄이고 아래 그늘길과 쉼터를 꼭 알아 두세요.'},
+  {w:'높음',c:'#d1452c',t:'폭염에 취약한 편인 동네예요',s:'서울 평균보다 위험이 높아요. 한낮에는 시원한 곳에서 쉬어 가세요.'},
+  {w:'보통',c:'#ea7a3d',t:'폭염 위험이 보통인 동네예요',s:'방심은 금물이에요. 폭염특보가 나오면 아래 수칙을 지켜 주세요.'},
+  {w:'낮은 편',c:'#e9a23b',t:'폭염 위험이 낮은 편인 동네예요',s:'그래도 한여름 한낮(12~17시)에는 무리하지 마세요.'},
+  {w:'낮음',c:'#d4a72c',t:'폭염 위험이 낮은 동네예요',s:'서울 안에서 상대적으로 덜 취약해요. 더위에 약한 가족은 늘 조심하세요.'}];
+const DAYS=['월','화','수','목','금','토','일'];
+const TYPE_NOTE={m:'경로당 · 어르신 회원 위주',b:'민간시설 · 누구나 이용',e:'이동노동자 쉼터',p:'누구나 이용'};
+const PKIND={p:'공원',o:'공공공지 녹지',g:'녹지'};
+
+// ===== 도우미 =====
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=x=>Math.round(x).toLocaleString('ko-KR');
+const r10=x=>Math.round(x/10)*10;
+function meters(a,b,c,d){ const R=6371000, r=Math.PI/180, dl=(c-a)*r, dn=(d-b)*r; const h=Math.sin(dl/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+const mins=m=>Math.max(1,Math.round(m/WALK));
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('on'),2600); }
+const dirLink=(n,la,lo)=>`https://map.kakao.com/link/to/${encodeURIComponent(n)},${la},${lo}`;
+const hh=x=>{ const h=Math.floor(x), m=Math.round((x-h)*60); return m?`${h}:${String(m).padStart(2,'0')}`:`${h}시`; };
+
+// ===== 시간: 지금 / 10시 / 14시 / 18시 (평일) =====
+const WHEN=[['now','지금'],[10,'오전 10시'],[14,'오후 2시'],[18,'오후 6시']];
+let when='now';
+function clock(){ if(when==='now'){ const d=new Date(); return {bit:(d.getDay()+6)%7,h:d.getHours()+d.getMinutes()/60,label:'지금'}; } return {bit:2,h:when,label:`평일 ${when}시`}; }
+const sunKey=h=>h>=8&&h<12?0:h>=12&&h<16?1:h>=16&&h<19.5?2:-1; // 그림자 10·14·18시 자료
+function hoursOn(s,bit){ const r=s[5]&&s[5].length?s[5]:[[31,9,18]]; return r.filter(([m])=>m>>bit&1).map(([,a,b])=>[a,b]); }
+function openState(s,T){ const r=hoursOn(s,T.bit); if(!r.length) return {open:false,txt:`${T.label==='지금'?'오늘('+DAYS[T.bit]+')':T.label} 쉬어요`};
+  const on=r.some(([a,b])=>a<=T.h&&T.h<b); return {open:on,txt:r.some(([a,b])=>a<=0&&b>=24)?'24시간 운영':`${T.label==='지금'?'오늘':'평일'} ${r.map(([a,b])=>hh(a)+'~'+hh(b)).join(', ')}`}; }
+
+// ===== 진단: 집이 있는 250m 칸 =====
+function cellAt(la,lo){ let best=-1,bd=1e9; for(let i=0;i<CELLS.length;i++){ const c=CELLS[i]; if(Math.abs(c[0]-la)>.004||Math.abs(c[1]-lo)>.005) continue; const d=meters(la,lo,c[0],c[1]); if(d<bd){bd=d;best=i;} } return bd<=300?best:-1; }
+
+// ===== 보행망: 2km 조각을 필요한 만큼만 불러와요 =====
+const TILES=new Map();
+function tileKeys(la,lo,r){ const dla=r/110940, dlo=r/(111320*Math.cos(la*Math.PI/180)), ks=new Set();
+  for(const a of [la-dla,la,la+dla]) for(const b of [lo-dlo,lo,lo+dlo]) ks.add(Math.floor(a/TILE[0])+'_'+Math.floor(b/TILE[1])); return [...ks]; }
+function loadTile(k){ if(!TILES.has(k)) TILES.set(k,fetch(`data/net/${k}.json`).then(r=>r.ok?r.json():null).catch(()=>null)); return TILES.get(k); }
+async function buildGraph(la,lo){ const parts=(await Promise.all(tileKeys(la,lo,REACH).map(loadTile))).filter(Boolean);
+  if(!parts.length) return null; const idx=new Map(), LA=[], LO=[], ID=[];
+  for(const p of parts) for(let q=0;q<p.n.length;q+=3){ const id=p.n[q]; if(!idx.has(id)){ idx.set(id,LA.length); ID.push(id); LA.push(p.n[q+1]); LO.push(p.n[q+2]); } }
+  const N=LA.length, E=[]; for(const p of parts) for(let q=0;q<p.e.length;q+=7) E.push(p.e.slice(q,q+7));
+  const off=new Int32Array(N+1); for(const e of E){ off[idx.get(e[0])+1]++; off[idx.get(e[1])+1]++; } for(let i=0;i<N;i++) off[i+1]+=off[i];
+  const nb=new Int32Array(2*E.length), ed=new Int32Array(2*E.length), pos=off.slice(0,N);
+  E.forEach((e,k)=>{ const u=idx.get(e[0]), v=idx.get(e[1]); nb[pos[u]]=v; ed[pos[u]++]=k; nb[pos[v]]=u; ed[pos[v]++]=k; });
+  return {idx,LA,LO,ID,N,E,off,nb,ed}; }
+function nearestNode(G,la,lo){ let b=-1,bd=1e9; const cx=Math.cos(la*Math.PI/180)*111320; for(let i=0;i<G.N;i++){ const dy=(G.LA[i]-la)*110940; if(Math.abs(dy)>bd) continue; const dx=(G.LO[i]-lo)*cx, d=Math.hypot(dx,dy); if(d<bd){bd=d;b=i;} } return [b,bd]; }
+// 다익스트라: 비용 = 길이 × 경사 보정 × (1 + α × 햇볕 비율). α=0이면 최단 경로
+function dijkstra(G,src,s0,targets,sk,alpha,maxD){ const N=G.N, dist=new Float64Array(N).fill(Infinity), len=new Float64Array(N), pe=new Int32Array(N).fill(-1), hp=[], done=new Uint8Array(N);
+  const push=(d,n)=>{ hp.push([d,n]); let i=hp.length-1; while(i>0){ const p=(i-1)>>1; if(hp[p][0]<=d) break; [hp[p],hp[i]]=[hp[i],hp[p]]; i=p; } };
+  const pop=()=>{ const t=hp[0], l=hp.pop(); if(hp.length){ hp[0]=l; let i=0; for(;;){ let c=2*i+1; if(c>=hp.length) break; if(c+1<hp.length&&hp[c+1][0]<hp[c][0]) c++; if(hp[c][0]>=hp[i][0]) break; [hp[c],hp[i]]=[hp[i],hp[c]]; i=c; } } return t; };
+  dist[src]=s0; len[src]=s0; push(s0,src); let best=null;
+  while(hp.length){ const [d,u]=pop(); if(done[u]) continue; done[u]=1; if(best&&d>=best.cost) break; if(len[u]>maxD) break;
+    const t=targets.get(u); if(t){ const c=d+t.snap; if(!best||c<best.cost) best={cost:c,node:u,t}; }
+    for(let j=G.off[u];j<G.off[u+1];j++){ const v=G.nb[j], e=G.E[G.ed[j]], sh=sk<0?0:e[4+sk]/100, nd=d+e[2]*(1+e[3]/100)*(1+alpha*(1-sh)); if(nd<dist[v]){ dist[v]=nd; len[v]=len[u]+e[2]; pe[v]=G.ed[j]; push(nd,v); } } }
+  if(!best) return null; const path=[]; let u=best.node; while(u!==src){ const k=pe[u], e=G.E[k], a=G.idx.get(e[0]), b=G.idx.get(e[1]), p=a===u?b:a; path.push([p,u,k]); u=p; } path.reverse();
+  let L=s0+best.t.snap, S=0; for(const [,,k] of path){ const e=G.E[k]; L+=e[2]; S+=e[2]*(sk<0?0:e[4+sk]/100); }
+  return {t:best.t,path,len:L,shade:S,key:path.map(p=>p[2]).join(',')}; }
+
+// ===== 갈림길 안내 문구 =====
+const bear=(a,b,c,d)=>{ const y=Math.sin((d-b)*Math.PI/180)*Math.cos(c*Math.PI/180), x=Math.cos(a*Math.PI/180)*Math.sin(c*Math.PI/180)-Math.sin(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.cos((d-b)*Math.PI/180); return Math.atan2(y,x)*180/Math.PI; };
+const DIR=['북','북동','동','남동','남','남서','서','북서'];
+function makeSteps(G,R,sk){ const P=R.path; if(!P.length) return []; const steps=[]; let cur={d:0,s:0,from:0};
+  const deg=u=>G.off[u+1]-G.off[u];
+  for(let i=0;i<P.length;i++){ const [u,v,k]=P[i], e=G.E[k]; cur.d+=e[2]; cur.s+=e[2]*(sk<0?0:e[4+sk]/100);
+    if(i===P.length-1){ cur.turn='arrive'; cur.at=i; steps.push(cur); break; }
+    const [,w]=P[i+1]; const b1=bear(G.LA[u],G.LO[u],G.LA[v],G.LO[v]), b2=bear(G.LA[v],G.LO[v],G.LA[w],G.LO[w]); let a=((b2-b1+540)%360)-180;
+    if(deg(v)>=3&&Math.abs(a)>=35&&cur.d>=15){ cur.turn=a>0?(a>=135?'uright':'right'):(a<=-135?'uleft':'left'); cur.at=i; steps.push(cur); cur={d:0,s:0,from:i+1}; } }
+  // 시작 방향
+  const [u0,v0]=P[0]; steps.dir=DIR[Math.round(((bear(G.LA[u0],G.LO[u0],G.LA[v0],G.LO[v0])+360)%360)/45)%8];
+  let acc=0; steps.forEach(s=>{ s.start=acc; acc+=s.d; s.end=acc; }); return steps; }
+const TURN={left:['↰','왼쪽으로 꺾으세요'],right:['↱','오른쪽으로 꺾으세요'],uleft:['↶','왼쪽으로 크게 도세요'],uright:['↷','오른쪽으로 크게 도세요'],arrive:['🏁','도착']};
+function stepText(s,i,steps,goal){ const sp=s.d>0?Math.round(s.s/s.d*100):0, sh=r10(s.s);
+  const shade=sk>=0?(sp>=50?` · 그늘 구간 ${fmt(sh)}m`:sp>=20?` · 그늘 ${fmt(sh)}m, 나머지는 햇볕`:' · 햇볕 구간, 양산·모자 챙기세요'):'';
+  const head=i===0?`${steps.dir}쪽으로 출발해 ${fmt(r10(s.d)||10)}m 걸어가세요`:`${fmt(r10(s.d)||10)}m 직진`;
+  const tail=s.turn==='arrive'?`${esc(goal)}에 도착`:`갈림길에서 ${TURN[s.turn][1]}`;
+  return {ic:TURN[s.turn][0],main:`${head} → ${tail}`,sub:shade.replace(/^ · /,'')}; }
+
+// ===== 지도 (카카오 지도, 안 되면 간단한 그림 지도) =====
+let kLoading=null;
+function kakaoReady(){ if(!KAKAO_OK) return Promise.resolve(false); if(kLoading) return kLoading; kLoading=new Promise(res=>{ const sc=document.createElement('script');
+  sc.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_JS_KEY}&libraries=services&autoload=false`;
+  sc.onload=()=>{ try{ kakao.maps.load(()=>res(true)); }catch(e){ res(false); } }; sc.onerror=()=>res(false); document.head.appendChild(sc); setTimeout(()=>res(false),6000); }); return kLoading; }
+const shCol=t=>t>=.5?'#1d4ed8':t>=.2?'#60a5fa':'#ef4444';
+function routeRuns(G,R,sk){ const runs=[]; for(const [u,v,k] of R.path){ const t=sk<0?0:G.E[k][4+sk]/100, c=sk<0?'#6b7280':shCol(t), a=[G.LA[u],G.LO[u]], b=[G.LA[v],G.LO[v]]; const l=runs[runs.length-1]; if(l&&l.c===c) l.p.push(b); else runs.push({c,p:[a,b]}); } return runs; }
+let kmap=null, kov=[], userOv=null;
+function drawMap(){ if(!S.G||!S.R) return; kakaoReady().then(ok=>{ if(ok&&window.kakao&&kakao.maps.Map) drawKakao(); else { $('kmap').classList.add('hide'); drawCanvas(); } }); }
+function drawKakao(){ const K=kakao.maps, el=$('kmap'); el.classList.remove('hide'); $('cv').classList.add('hide');
+  if(!kmap) kmap=new K.Map(el,{center:new K.LatLng(S.la,S.lo),level:4}); kov.forEach(o=>o.setMap(null)); kov=[];
+  const LL=p=>new K.LatLng(p[0],p[1]), b=new K.LatLngBounds(), G=S.G;
+  if(S.Rs&&S.Rs.key!==S.R.key) kov.push(new K.Polyline({map:kmap,path:S.Rs.path.map(([u])=>LL([G.LA[u],G.LO[u]])).concat([LL([G.LA[S.Rs.path.at(-1)[1]],G.LO[S.Rs.path.at(-1)[1]]])]),strokeWeight:4,strokeColor:'#6b7280',strokeOpacity:.8,strokeStyle:'shortdash'}));
+  routeRuns(G,S.R,S.sk).forEach(r=>{ r.p.forEach(p=>b.extend(LL(p))); kov.push(new K.Polyline({map:kmap,path:r.p.map(LL),strokeWeight:7,strokeColor:r.c,strokeOpacity:.95})); });
+  const pin=(p,txt,bg)=>kov.push(new K.CustomOverlay({map:kmap,position:LL(p),yAnchor:1.3,content:`<div style="background:${bg};color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)">${txt}</div>`}));
+  pin([S.la,S.lo],'🏠 출발','#1f2328'); pin(S.goal.p,S.dest==='sh'?'❄️ 쉼터':'🌳 공원',S.dest==='sh'?'#c2410c':'#047857'); b.extend(LL([S.la,S.lo])); b.extend(LL(S.goal.p));
+  kmap.relayout(); kmap.setBounds(b,30,30,30,30); drawUserKakao(); }
+function drawUserKakao(){ if(!kmap||!S.user) return; const K=kakao.maps, p=new K.LatLng(S.user[0],S.user[1]); if(!userOv) userOv=new K.CustomOverlay({position:p,content:'<div style="width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25);transform:translate(-50%,-50%)"></div>'}); userOv.setPosition(p); userOv.setMap(kmap); if(S.follow) kmap.panTo(p); }
+function drawCanvas(){ const cv=$('cv'), G=S.G, box=$('mapbox'); cv.classList.remove('hide'); const W=box.clientWidth, H=box.clientHeight, dpr=window.devicePixelRatio||1; cv.width=W*dpr; cv.height=H*dpr; const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  const pts=[[S.la,S.lo],S.goal.p,...S.R.path.map(([u])=>[G.LA[u],G.LO[u]])]; let a0=Math.min(...pts.map(p=>p[0])), a1=Math.max(...pts.map(p=>p[0])), o0=Math.min(...pts.map(p=>p[1])), o1=Math.max(...pts.map(p=>p[1]));
+  const cx=Math.cos(S.la*Math.PI/180), mW=(o1-o0)*cx, mH=a1-a0, sc=Math.min((W-60)/Math.max(mW,1e-5),(H-90)/Math.max(mH,1e-5)), ca=(a0+a1)/2, co=(o0+o1)/2;
+  const X=lo=>W/2+(lo-co)*cx*sc, Y=la=>H/2+12-(la-ca)*sc; S.toXY=(la,lo)=>[X(lo),Y(la)];
+  g.fillStyle='#f2efe9'; g.fillRect(0,0,W,H); g.strokeStyle='#d6d0c7'; g.lineWidth=2; g.lineCap='round'; g.beginPath();
+  const la0=ca-(H/2+20)/sc, la1=ca+(H/2+20)/sc, lo0=co-(W/2+20)/sc/cx, lo1=co+(W/2+20)/sc/cx;
+  for(const e of G.E){ const u=G.idx.get(e[0]), v=G.idx.get(e[1]); const la=G.LA[u], lo=G.LO[u]; if(la<la0||la>la1||lo<lo0||lo>lo1) continue; g.moveTo(X(lo),Y(la)); g.lineTo(X(G.LO[v]),Y(G.LA[v])); } g.stroke();
+  if(S.Rs&&S.Rs.key!==S.R.key){ g.setLineDash([6,5]); g.strokeStyle='#6b7280'; g.lineWidth=4; g.beginPath(); S.Rs.path.forEach(([u,v])=>{ g.moveTo(X(G.LO[u]),Y(G.LA[u])); g.lineTo(X(G.LO[v]),Y(G.LA[v])); }); g.stroke(); g.setLineDash([]); }
+  g.lineWidth=7; routeRuns(G,S.R,S.sk).forEach(r=>{ g.strokeStyle=r.c; g.beginPath(); r.p.forEach((p,i)=>i?g.lineTo(X(p[1]),Y(p[0])):g.moveTo(X(p[1]),Y(p[0]))); g.stroke(); });
+  const pin=(p,txt,bg)=>{ g.font='700 12px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'; const w=g.measureText(txt).width+16, x=X(p[1]), y=Y(p[0]); g.fillStyle=bg; g.beginPath(); g.roundRect(x-w/2,y-34,w,22,11); g.fill(); g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,x,y-23); };
+  pin([S.la,S.lo],'출발','#1f2328'); pin(S.goal.p,S.dest==='sh'?'쉼터':'공원',S.dest==='sh'?'#c2410c':'#047857');
+  if(S.user){ const x=X(S.user[1]), y=Y(S.user[0]); g.fillStyle='rgba(37,99,235,.25)'; g.beginPath(); g.arc(x,y,14,0,7); g.fill(); g.fillStyle='#2563eb'; g.strokeStyle='#fff'; g.lineWidth=3; g.beginPath(); g.arc(x,y,8,0,7); g.fill(); g.stroke(); } }
+
+// ===== 상태 =====
+const S={la:0,lo:0,label:'',ci:-1,dest:'sh',G:null,R:null,Rs:null,sk:-1,goal:null,steps:[],user:null,watch:null,sim:null,follow:true,alts:[]};
+let sk=-1;
+function targetsShelter(G,T){ const tg=new Map(), cand=[];
+  SHELTERS.forEach((s,i)=>{ const n=G.idx.get(s[7]); if(n===undefined) return; const o=openState(s,T); cand.push({i,s,o,n}); });
+  const mk=pool=>{ const m=new Map(); pool.forEach(c=>{ const p=m.get(c.n); if(!p||c.s[8]<p.snap) m.set(c.n,{kind:'sh',i:c.i,snap:c.s[8],o:c.o}); }); return m; };
+  return {tg:mk(cand.filter(c=>c.s[1]!=='m'&&c.o.open)),all:mk(cand.filter(c=>c.s[1]!=='m'))}; }
+function targetsPark(G){ const tg=new Map(); PARKS.forEach((p,q)=>p[6].forEach(id=>{ const n=G.idx.get(id); if(n!==undefined&&!tg.has(n)) tg.set(n,{kind:'pk',q,snap:0}); })); return tg; }
+function goalOf(t){ if(t.kind==='sh'){ const s=SHELTERS[t.i]; return {name:s[0],p:[s[3],s[4]],s,o:t.o}; } const p=PARKS[t.q]; return {name:p[0]||`가까운 ${PKIND[p[2]]||"녹지"} (이름 정보 없음)`,p:[p[3],p[4]],pk:p}; }
+
+async function computeRoute(){ const T=clock(); sk=sunKey(T.h); S.sk=sk; $('routeMain').innerHTML='<p class="loading">그늘길을 찾는 중…</p>'; $('navBtns').innerHTML=''; $('steps').innerHTML='';
+  if(!S.G) S.G=await buildGraph(S.la,S.lo); const G=S.G;
+  if(!G){ $('routeMain').innerHTML='<p class="meta">길 자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'; return; }
+  const [src,snap]=nearestNode(G,S.la,S.lo); if(src<0||snap>250){ $('routeMain').innerHTML='<p class="meta">근처에 걸어갈 수 있는 길 자료가 없어요.</p>'; return; }
+  let tg, all=null, note=''; if(S.forced) tg=forcedTargets(G,T); else if(S.dest==='sh'){ const r=targetsShelter(G,T); tg=r.tg; all=r.all; } else tg=targetsPark(G);
+  const RE=S.forced?REACH*1.5:REACH; let R=dijkstra(G,src,snap,tg,sk,sk<0?0:ALPHA,RE);
+  if(!R&&all){ tg=all; R=dijkstra(G,src,snap,tg,sk,sk<0?0:ALPHA,RE); if(R) note=`${T.label==='지금'?'지금은':T.label+'에는'} 걸어갈 만한 거리에 열린 쉼터가 없어요. 가장 가까운 쉼터를 보여 드려요. 여는 시간에 가세요.`; }
+  const Rs=!R||sk<0?R:dijkstra(G,src,snap,tg,sk,0,RE);
+  S.R=R; S.Rs=Rs; if(!R){ $('routeMain').innerHTML=`<p class="meta">걸어서 20분 안에 ${S.dest==='sh'?'무더위쉼터':'공원'}가 없어요. ${S.dest==='sh'?'주민센터에 가까운 쉼터를 문의해 주세요.':'쉼터나 냉방이 되는 공공시설을 이용하세요.'}</p>`; $('mapbox').classList.add('hide'); return; }
+  $('mapbox').classList.remove('hide'); S.goal=goalOf(R.t); S.steps=makeSteps(G,R,sk); S.src=src;
+  // 경로 점 목록 (따라가기용)
+  const pts=[[S.la,S.lo]]; R.path.forEach(([u,v])=>{ if(pts.length===1) pts.push([G.LA[u],G.LO[u]]); pts.push([G.LA[v],G.LO[v]]); }); pts.push(S.goal.p); S.pts=pts; S.cum=[0]; for(let i=1;i<pts.length;i++) S.cum.push(S.cum[i-1]+meters(...pts[i-1],...pts[i]));
+  const g=S.goal, sp=Math.round(R.shade/Math.max(R.len,1)*100);
+  let head=`<h3>${esc(g.name)}</h3><div class="meta">`;
+  if(g.s) head+=`<span class="tag ${g.o.open?'open':'closed'}">${g.o.open?(T.label==='지금'?'지금 열려 있어요':'그 시간에 열려 있어요'):(T.label==='지금'?'지금은 닫혀 있어요':'그 시간엔 닫혀 있어요')}</span><span class="tag note">${esc(TYPE_NOTE[g.s[1]]||g.s[2])}</span><br>${esc(g.o.txt)} · ${esc(g.s[6]||'')}`;
+  else head+=`<span class="tag note">${esc(g.pk[1]||PKIND[g.pk[2]]||'공원')} · ${g.pk[5]>=10000?(g.pk[5]/10000).toFixed(1)+'ha':fmt(g.pk[5])+'㎡'}</span><br>그늘이 많은 아침·저녁 시간에 가는 걸 추천해요.`;
+  head+='</div>'+(note?`<p class="meta" style="color:#b91c1c;margin:8px 0 0">${note}</p>`:'');
+  head+=`<div class="walk"><b>${mins(R.len)}분</b><span>걸어서 ${fmt(r10(R.len))}m</span></div>`;
+  if(sk>=0){ head+=`<div class="shbar"><div style="width:${sp}%"></div></div><p class="shtxt">${T.label} 이 길의 <b>그늘 ${sp}%</b> · 햇볕 아래 ${fmt(r10(R.len-R.shade))}m</p>`;
+    if(Rs&&Rs.key!==R.key){ const sp2=Math.round(Rs.shade/Math.max(Rs.len,1)*100); const ex=r10(R.len-Rs.len), gs=Math.max(10,r10(R.shade-Rs.shade)); head+=`<p class="shtxt">최단 경로(회색 점선)${ex<10?'와 거리는 거의 같은데':`보다 ${fmt(ex)}m 더 걷지만`} <b>그늘이 ${fmt(gs)}m 더 많은 길</b>이에요 (최단 경로 그늘 ${sp2}%).</p>`; }
+    else head+='<p class="shtxt">이 길이 최단 경로이면서 그늘도 가장 많은 길이에요.</p>'; }
+  else head+='<p class="shtxt">해가 진 시간이라 그늘 대신 가장 짧은 길로 안내해요.</p>';
+  $('routeMain').innerHTML=head;
+  $('navBtns').innerHTML=`<button class="btn go wide" id="startNav">🧭 그늘길 따라 안내 시작</button><button class="btn sec wide small" id="simNav">▶ 걷기 미리보기 (위치 없이 화면으로 따라가기)</button><a class="btn sec wide small" href="${dirLink(g.name,g.p[0],g.p[1])}" target="_blank" rel="noopener">카카오맵 최단 경로로 보기 <span style="font-weight:500;color:var(--sub)">(그늘길과 다를 수 있어요)</span></a>`;
+  $('startNav').onclick=startNav; $('simNav').onclick=startSim;
+  $('steps').innerHTML=S.steps.map((s,i)=>{ const t=stepText(s,i,S.steps,g.name); return `<li data-s="${i}"><span class="ic">${t.ic}</span><div><b>${t.main}</b>${t.sub?`<small>${t.sub}</small>`:''}</div></li>`; }).join('');
+  // 다른 곳
+  const alts=[]; if(S.dest==='sh'){ const seen=new Set([R.t.i]); SHELTERS.forEach((s,i)=>{ if(seen.has(i)) return; const d=meters(S.la,S.lo,s[3],s[4]); if(d<1200) alts.push({i,s,d,o:openState(s,T)}); }); alts.sort((a,b)=>a.d-b.d); }
+  else { PARKS.forEach((p,q)=>{ if(q===R.t.q) return; const d=meters(S.la,S.lo,p[3],p[4]); if(d<900) alts.push({q,p,d}); }); alts.sort((a,b)=>a.d-b.d); }
+  S.alts=alts.slice(0,5); $('altBox').classList.toggle('hide',!S.alts.length);
+  $('alts').innerHTML=S.alts.map((a,n)=>a.s?`<div class="alt"><div><b>${esc(a.s[0])}</b> · 직선 ${fmt(r10(a.d))}m<small>${a.o.open?'🟢 열림':'⚪ 닫힘'} · ${esc(a.o.txt)} · ${esc(TYPE_NOTE[a.s[1]]||a.s[2])}</small></div><button data-a="${n}">이곳 그늘길</button></div>`:`<div class="alt"><div><b>${esc(a.p[0]||'이름 없는 '+(PKIND[a.p[2]]||'녹지'))}</b> · 직선 ${fmt(r10(a.d))}m<small>${esc(a.p[1]||PKIND[a.p[2]]||'')} · ${a.p[5]>=10000?(a.p[5]/10000).toFixed(1)+'ha':fmt(a.p[5])+'㎡'}</small></div><button data-a="${n}">이곳 그늘길</button></div>`).join('');
+  $('alts').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>routeTo(S.alts[+b.dataset.a]));
+  drawMap(); renderTips(); }
+function routeTo(a){ S.forced=a.s?{kind:'sh',i:a.i}:{kind:'pk',q:a.q}; stopNav(); computeRoute(); }
+function forcedTargets(G,T){ const t=S.forced, tg=new Map(); if(t.kind==='sh'){ const s=SHELTERS[t.i], n=G.idx.get(s[7]); if(n!==undefined) tg.set(n,{kind:'sh',i:t.i,snap:s[8],o:openState(s,T)}); } else PARKS[t.q][6].forEach(id=>{ const n=G.idx.get(id); if(n!==undefined) tg.set(n,{kind:'pk',q:t.q,snap:0}); }); return tg; }
+
+// ===== 따라가기 =====
+function project(la,lo){ const P=S.pts, cx=Math.cos(la*Math.PI/180)*111320; let best={d:1e9,along:0};
+  for(let i=1;i<P.length;i++){ const ax=(P[i-1][1]-lo)*cx, ay=(P[i-1][0]-la)*110940, bx=(P[i][1]-lo)*cx, by=(P[i][0]-la)*110940, dx=bx-ax, dy=by-ay, L2=dx*dx+dy*dy; let t=L2?-(ax*dx+ay*dy)/L2:0; t=Math.max(0,Math.min(1,t)); const px=ax+t*dx, py=ay+t*dy, d=Math.hypot(px,py); if(d<best.d) best={d,along:S.cum[i-1]+t*(S.cum[i]-S.cum[i-1])}; }
+  return best; }
+function onPos(la,lo){ S.user=[la,lo]; const pr=project(la,lo), total=S.cum.at(-1), left=Math.max(0,total-pr.along), st=S.steps, off=(S.steps[0]?S.cum[1]:0); // 집→첫 노드 구간
+  const a=pr.along-off; let k=st.findIndex(s=>a<s.end); if(k<0) k=st.length-1; const s=st[k];
+  const toTurn=Math.max(0,r10(s.end-a)), t=TURN[s.turn];
+  // 지금 구간 그늘
+  let here=''; if(sk>=0){ let acc=0; for(const [,,e] of S.R.path){ const L=S.G.E[e][2]; if(a<acc+L){ const f=S.G.E[e][4+sk]; here=f>=50?'🌳 지금 그늘 구간이에요':'☀️ 지금 햇볕 구간이에요. 그늘 쪽으로 붙어 걸으세요'; break; } acc+=L; } }
+  const nav=$('nav'); nav.classList.remove('hide');
+  if(left<25){ nav.innerHTML=`<div class="big">🏁 ${esc(S.goal.name)}에 도착했어요</div><div class="small">시원한 곳에서 물 한 잔 드시고 쉬어 가세요.</div><div class="row"><button class="btn sec" id="navStop">안내 끝내기</button></div>`; $('navStop').onclick=stopNav; if(S.sim){ clearInterval(S.sim); S.sim=null; } }
+  else nav.innerHTML=`<div class="big">${t[0]} ${s.turn==='arrive'?`${fmt(toTurn)}m 앞 도착`:`${fmt(toTurn)}m 앞에서 ${t[1]}`}</div><div class="small">남은 거리 ${fmt(r10(left))}m · 약 ${mins(left)}분${here?' · '+here:''}</div>${pr.d>40?`<div class="warn">경로에서 ${fmt(r10(pr.d))}m 벗어났어요. <button class="btn sec small" id="reroute" style="margin-left:6px">여기서 다시 찾기</button></div>`:''}<div class="row"><button class="btn sec" id="navStop">안내 끝내기</button></div>`;
+  if($('navStop')) $('navStop').onclick=stopNav; if($('reroute')) $('reroute').onclick=()=>{ stopNav(); go(la,lo,'지금 내 위치',false); };
+  document.querySelectorAll('#steps li').forEach(li=>li.classList.toggle('now',+li.dataset.s===k));
+  if(kmap) drawUserKakao(); else drawCanvas(); }
+function startNav(){ if(!navigator.geolocation){ toast('이 휴대폰에서는 위치를 쓸 수 없어요. 걷기 미리보기를 눌러 보세요.'); return; } stopNav();
+  $('nav').classList.remove('hide'); $('nav').innerHTML='<div class="big">📍 위치를 찾는 중…</div><div class="small">휴대폰 위치 권한을 허용해 주세요.</div>';
+  try{ S.watch=navigator.geolocation.watchPosition(p=>onPos(p.coords.latitude,p.coords.longitude),()=>{ stopNav(); toast('위치를 쓸 수 없어요. 걷기 미리보기로 길을 익혀 보세요.'); },{enableHighAccuracy:true,maximumAge:3000,timeout:15000}); }catch(e){ stopNav(); toast('위치를 쓸 수 없어요.'); }
+  $('stepBox').open=true; $('nav').scrollIntoView({behavior:'smooth',block:'start'}); }
+function startSim(){ stopNav(); const total=S.cum.at(-1); let along=0; $('stepBox').open=true;
+  const at=x=>{ for(let i=1;i<S.pts.length;i++) if(x<=S.cum[i]){ const f=(x-S.cum[i-1])/Math.max(S.cum[i]-S.cum[i-1],1e-6); return [S.pts[i-1][0]+f*(S.pts[i][0]-S.pts[i-1][0]),S.pts[i-1][1]+f*(S.pts[i][1]-S.pts[i-1][1])]; } return S.pts.at(-1); };
+  onPos(...at(0)); $('nav').scrollIntoView({behavior:'smooth',block:'start'});
+  S.sim=setInterval(()=>{ along=Math.min(total,along+Math.max(12,total/40)); onPos(...at(along)); if(along>=total){ clearInterval(S.sim); S.sim=null; } },700); }
+function stopNav(){ if(S.watch!=null){ try{ navigator.geolocation.clearWatch(S.watch); }catch(e){} S.watch=null; } if(S.sim){ clearInterval(S.sim); S.sim=null; } S.user=null; $('nav').classList.add('hide'); document.querySelectorAll('#steps li.now').forEach(li=>li.classList.remove('now')); if(userOv) userOv.setMap(null); if(S.R&&!kmap) drawCanvas(); }
+
+// ===== 행동 수칙 =====
+function renderTips(){ const c=CELLS[S.ci], g=c[2], bits=c[3], T=clock(), tips=[];
+  tips.push(['💧','목마르지 않아도 물을 자주 드세요','한 시간에 두세 컵. 커피·술은 물 대신이 안 돼요.']);
+  tips.push(['☀️','낮 12시~5시엔 바깥일을 쉬세요', T.h>=12&&T.h<17?'지금이 가장 더운 시간이에요. 꼭 나가야 하면 위 그늘길로 다니세요.':'밭일·운동은 이른 아침이나 해 진 뒤에 하세요.']);
+  if(S.R&&S.goal) tips.push(['🏃',`더우면 ${esc(S.goal.name)}로`,`그늘길로 걸어서 ${mins(S.R.len)}분. 집에 냉방기가 없거나 전기요금이 걱정되면 쉼터를 이용하세요.`]);
+  if(bits&8||g<=2) tips.push(['📞','혼자 계신 어르신께 하루 한 번 안부 전화','폭염 피해는 혼자 사는 어르신에게 가장 많이 생겨요.']);
+  if(bits&2) tips.push(['⛱️','양산·모자를 꼭 챙기세요','이 동네 길은 햇볕이 많은 편이에요. 파란 그늘 구간을 따라 걸으세요.']);
+  else tips.push(['🪟','낮엔 커튼을 치고 시원한 옷을 입으세요','밝은색, 헐렁한 면 옷이 좋아요.']);
+  $('tips').innerHTML=tips.slice(0,5).map(([i,t,s])=>`<li><span class="ic">${i}</span><div><b>${t}</b><small>${s}</small></div></li>`).join(''); }
+
+// ===== 결과 =====
+function go(la,lo,label,push=true){ const ci=cellAt(la,lo); if(ci<0){ toast('서울 안의 주소만 볼 수 있어요. 다른 주소로 찾아 주세요.'); return; }
+  stopNav(); const c=CELLS[ci], g=c[2], L=LEVEL[g], dn=DONGN[c[5]]||['',''];
+  if(!S.G||meters(S.la,S.lo,la,lo)>500) S.G=null; Object.assign(S,{la,lo,label,ci,forced:null});
+  $('res').innerHTML=''; $('hint').classList.add('hide');
+  $('placeName').textContent=label; $('placeDong').textContent=dn[1]&&!label.includes(dn[1])?`(${dn[0]} ${dn[1]})`:'';
+  $('badge').style.background=L.c; $('badgeW').textContent=L.w; $('riskTitle').textContent=L.t; $('riskSub').textContent=L.s;
+  $('scale').innerHTML=[5,4,3,2,1].map(k=>`<div style="background:${LEVEL[k].c}" class="${k===g?'on':''}"></div>`).join('');
+  const why=[], chi=c[4]; if(chi&&chi[1]!=null) why.push(['🌡️',`여름(7~8월) 오후 2시 체감온도가 평균 <b>${chi[1].toFixed(1)}℃</b>예요 (서울 평균 ${CHI_SEOUL['14']}℃).`]);
+  if(c[3]&2) why.push(['☀️','어르신이 다니는 길에 햇볕이 많아요. 그늘길로 다니는 게 특히 중요해요.']);
+  if(c[3]&1) why.push(['🚶','무더위쉼터까지 걷는 거리가 먼 편이에요.']);
+  if(c[3]&4) why.push(['🏙️','걸어서 10분 안에 녹지가 적어요.']);
+  if(c[3]&8) why.push(['🏠','오래된 저층 주택이 많아 집 안이 더워지기 쉬워요.']);
+  if(why.length<2) why.push(['✅','눈에 띄게 위험한 요인은 적지만, 한여름엔 누구나 조심해야 해요.']);
+  $('why').innerHTML=why.slice(0,4).map(([i,t])=>`<li data-i="${i}">${t}</li>`).join('');
+  $('out').classList.remove('hide'); renderWhen(); computeRoute();
+  if(push){ try{ const u=new URL(location.href); u.searchParams.set('at',`${la.toFixed(5)},${lo.toFixed(5)}`); u.searchParams.set('n',label); history.replaceState(null,'',u); }catch(e){} }
+  setTimeout(()=>document.querySelector('.where').scrollIntoView({behavior:'smooth',block:'start'}),60); }
+function renderWhen(){ $('when').innerHTML=WHEN.map(([k,l])=>`<button data-w="${k}" class="${String(k)===String(when)?'on':''}">${l}</button>`).join('');
+  $('when').querySelectorAll('button').forEach(b=>b.onclick=()=>{ when=b.dataset.w==='now'?'now':+b.dataset.w; S.forced=null; renderWhen(); stopNav(); computeRoute(); }); }
+$('dest').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.dest=b.dataset.d; S.forced=null; $('dest').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); stopNav(); computeRoute(); });
+
+
+// ===== 검색 =====
+function search(){ const q=$('q').value.trim(), ul=$('res'); if(!q){ ul.innerHTML=''; return; }
+  const nm=t=>t.replace(/[0-9·.,\s]|제(?=\d)/g,''), qn=nm(q);
+  const local=qn.length<2?[]:DONGS.filter(d=>{ const a=nm(d[1]), b=nm(d[0]+d[1]); return a.includes(qn)||b.includes(qn)||qn.includes(a); }).slice(0,6);
+  const li=local.map(d=>`<li data-la="${d[2]}" data-lo="${d[3]}" data-n="${esc(d[0]+' '+d[1])}"><b>${esc(d[0])} ${esc(d[1])}</b><span>동 가운데 위치로 보기</span></li>`);
+  const put=(extra,msg)=>{ ul.innerHTML=extra+li.join('')+(msg?`<li style="cursor:default"><span>${msg}</span></li>`:'');
+    ul.querySelectorAll('[data-la]').forEach(x=>x.onclick=()=>go(+x.dataset.la,+x.dataset.lo,x.dataset.n)); };
+  if(!KAKAO_OK){ put('',li.length?'':`"${esc(q)}"에 맞는 동을 찾지 못했어요. 이 미리보기에서는 동 이름(예: 불광동)으로만 찾을 수 있어요.`); return; }
+  put('','찾는 중…');
+  kakaoReady().then(ok=>{ if(!ok){ put('',li.length?'':'아파트·주소 검색을 불러오지 못했어요. 동 이름(예: 불광동)으로 찾아 보세요.'); return; }
+    const P=new kakao.maps.services.Places(), Gc=new kakao.maps.services.Geocoder(), St=kakao.maps.services.Status;
+    const f=a=>a.map(d=>`<li data-la="${+d.y}" data-lo="${+d.x}" data-n="${esc(d.place_name||d.address_name)}"><b>${esc(d.place_name||d.address_name)}</b><span>${esc(d.road_address_name||(d.road_address&&d.road_address.address_name)||d.address_name||'')}</span></li>`).join('');
+    Gc.addressSearch(q,(ad,s1)=>{ const A=s1===St.OK?ad.slice(0,3):[];
+      P.keywordSearch(q,(data,s2)=>{ const B=s2===St.OK?data.slice(0,6):[];
+        if(!A.length&&!B.length&&!li.length){ put('',`"${esc(q)}" 검색 결과가 없어요. 아파트 이름이나 도로명주소로 찾아 보세요.`); return; }
+        put(f(A)+f(B),''); },{rect:SEOUL_RECT,size:10}); }); }); }
+$('go').onclick=search; $('q').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('q').blur(); search(); } });
+document.querySelectorAll('[data-ex]').forEach(a=>a.onclick=e=>{ e.preventDefault(); const [x,y,n]=a.dataset.ex.split(','); go(+x,+y,n); });
+if(!KAKAO_OK){ $('q').placeholder='동 이름 (예: 불광동, 창신동)'; $('me').classList.add('hide'); }
+$('me').onclick=()=>{ if(!navigator.geolocation){ toast('이 휴대폰에서는 위치를 쓸 수 없어요. 주소로 찾아 주세요.'); return; }
+  $('me').textContent='📍 위치 찾는 중…';
+  navigator.geolocation.getCurrentPosition(p=>{ $('me').textContent='📍 지금 내 위치로 보기'; go(p.coords.latitude,p.coords.longitude,'지금 내 위치'); },
+    ()=>{ $('me').textContent='📍 지금 내 위치로 보기'; toast('위치 권한이 없어요. 주소로 찾아 주세요.'); },{enableHighAccuracy:true,timeout:10000}); };
+$('again').onclick=e=>{ e.preventDefault(); stopNav(); $('q').value=''; $('q').focus(); window.scrollTo({top:0,behavior:'smooth'}); };
+$('share').onclick=async()=>{ const url=location.href, text=`${S.label?S.label+' ':''}폭염처방전이에요. 가장 가까운 쉼터까지 그늘길과 오늘 지킬 일을 확인해 보세요.`;
+  if(navigator.share){ try{ await navigator.share({title:'내 손 안의 폭염처방전',text,url}); return; }catch(e){ return; } } $('copy').click(); };
+$('copy').onclick=async()=>{ try{ await navigator.clipboard.writeText(location.href); toast('링크를 복사했어요. 카카오톡에 붙여 넣어 보내 주세요.'); }catch(e){ toast('복사가 막혀 있어요. 주소창의 링크를 길게 눌러 복사해 주세요.'); } };
+new ResizeObserver(()=>{ if(S.R&&!kmap&&!$('cv').classList.contains('hide')) drawCanvas(); }).observe($('mapbox'));
+{ const u=new URLSearchParams(location.search), at=u.get('at'); if(at){ const [a,b]=at.split(',').map(Number); if(isFinite(a)&&isFinite(b)) go(a,b,u.get('n')||'공유받은 위치',false); } }
+}
+</script>
+</body>
+</html>

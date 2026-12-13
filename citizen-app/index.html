@@ -170,11 +170,22 @@ footer a{color:#6b7280}
     </section>
 
     <section class="card">
-      <p class="step">가족과 나누기</p>
-      <p class="hint" style="margin:0 0 10px">부모님 댁 주소로 찾았다면 이 처방전을 그대로 보내 드리세요.</p>
-      <div class="share"><button class="btn pri" id="share">처방전 보내기</button><button class="btn sec" id="copy">링크 복사</button></div>
+      <p class="step">오늘의 처방 한눈에 · 가족 단톡방에 보내기</p>
+      <p class="hint" style="margin:0 0 10px">부모님이 앱을 켜지 않으셔도 되게, 오늘 시간대별로 갈 곳을 한 장으로 정리했어요.</p>
+      <div id="sumCard" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.6;white-space:pre-line">정리하는 중…</div>
+      <div class="share" style="margin-top:10px"><button class="btn pri" id="share" style="background:#fee500;color:#191919">카톡으로 보내기</button><button class="btn sec" id="copy">내용 복사</button></div>
+      <p class="hint" id="shareHint" style="margin:8px 2px 0"></p>
     </section>
   </div>
+
+  <section class="card" id="careCard">
+    <p class="step">돌봄 인력용 · 여러 집 한 번에 보기</p>
+    <p class="hint" style="margin:0 0 10px">생활지원사·방문간호사처럼 여러 어르신 댁을 돌보는 분을 위한 목록이에요. 한 줄에 한 집씩 넣으면 <b>오늘 18시 기준 위험한 순서</b>로 정렬해요. 18시는 쉼터 절반이 닫는 시간이에요.</p>
+    <textarea id="careIn" rows="5" placeholder="김○○ / 서울 동작구 흑석한강로 13&#10;이○○ / 불광2동&#10;아크로리버하임" style="width:100%;font:inherit;font-size:15px;padding:12px;border:2px solid #e3ddd6;border-radius:14px;resize:vertical"></textarea>
+    <p class="hint" style="margin:4px 2px 0">"이름 / 주소" 또는 주소만 · 최대 20집 · 개인정보는 이 화면에서만 쓰이고 어디에도 저장·전송되지 않아요 (주소 검색만 카카오에 보내요)</p>
+    <button class="btn pri wide" id="careGo">위험한 순서로 정렬하기</button>
+    <div id="careOut"></div>
+  </section>
 
   <footer>
     폭염 위험 단계는 서울 250m 격자별 고령자 폭염 취약성 지수(노출·민감도·적응역량, 범주 간 가중치는 Kwon et al. 2020 AHP, 범주 안은 같은 가중치)를 서울 안에서 5단계로 나눈 값이에요. 실제 기온이 아니라 동네의 상대적인 취약함을 뜻해요.<br>
@@ -373,7 +384,7 @@ async function computeRoute(){ const T=clock(); sk=sunKey(T.h); S.sk=sk; $('rout
   S.alts=alts.slice(0,5); $('altBox').classList.toggle('hide',!S.alts.length);
   $('alts').innerHTML=S.alts.map((a,n)=>a.s?`<div class="alt"><div><b>${esc(a.s[0])}</b> · 직선 ${fmt(r10(a.d))}m<small>${a.o.open?'🟢 열림':'⚪ 닫힘'} · ${esc(a.o.txt)} · ${esc(TYPE_NOTE[a.s[1]]||a.s[2])}</small></div><button data-a="${n}">이곳 그늘길</button></div>`:`<div class="alt"><div><b>${esc(a.p[0]||'이름 없는 '+(PKIND[a.p[2]]||'녹지'))}</b> · 직선 ${fmt(r10(a.d))}m<small>${esc(a.p[1]||PKIND[a.p[2]]||'')} · ${a.p[5]>=10000?(a.p[5]/10000).toFixed(1)+'ha':fmt(a.p[5])+'㎡'}</small></div><button data-a="${n}">이곳 그늘길</button></div>`).join('');
   $('alts').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>routeTo(S.alts[+b.dataset.a]));
-  drawMap(); renderTips(); }
+  drawMap(); renderTips(); try{ makeSummary(); }catch(e){ console.warn(e); } }
 function routeTo(a){ S.forced=a.s?{kind:'sh',i:a.i}:{kind:'pk',q:a.q}; stopNav(); computeRoute(); }
 function forcedTargets(G,T){ const t=S.forced, tg=new Map(); if(t.kind==='sh'){ const s=SHELTERS[t.i], n=G.idx.get(s[7]); if(n!==undefined) tg.set(n,{kind:'sh',i:t.i,snap:s[8],o:openState(s,T)}); } else PARKS[t.q][6].forEach(id=>{ const n=G.idx.get(id); if(n!==undefined) tg.set(n,{kind:'pk',q:t.q,snap:0}); }); return tg; }
 
@@ -412,6 +423,24 @@ function renderTips(){ const c=CELLS[S.ci], g=c[2], bits=c[3], T=clock(), tips=[
   else tips.push(['🪟','낮엔 커튼을 치고 시원한 옷을 입으세요','밝은색, 헐렁한 면 옷이 좋아요.']);
   $('tips').innerHTML=tips.slice(0,5).map(([i,t,s])=>`<li><span class="ic">${i}</span><div><b>${t}</b><small>${s}</small></div></li>`).join(''); }
 
+
+// ===== 오늘의 처방 요약 (가족 단톡방 공유용) =====
+let SUMTXT='', SUMKEY='';
+function makeSummary(){ if(!S.G||S.ci<0) return; const key=S.la.toFixed(5)+S.lo.toFixed(5)+new Date().toDateString(); if(key===SUMKEY&&SUMTXT){ $('sumCard').textContent=SUMTXT; return; }
+  const G=S.G, [src,snap]=nearestNode(G,S.la,S.lo); if(src<0||snap>250){ $('sumCard').textContent='이 위치는 길 자료가 없어 요약을 만들 수 없어요.'; return; }
+  const d=new Date(), bit=(d.getDay()+6)%7, c=CELLS[S.ci], L=LEVEL[c[2]], lines=[];
+  lines.push(`🌡️ ${S.label} 오늘의 폭염처방전 (${d.getMonth()+1}/${d.getDate()} ${DAYS[bit]})`);
+  lines.push(`우리 동네 폭염 위험: ${L.w}`);
+  for(const h of [10,14,18]){ const T={bit,h,label:`오늘 ${h}시`}, sk_=sunKey(h); const R=dijkstra(G,src,snap,targetsShelter(G,T).tg,sk_,sk_<0?0:ALPHA,REACH);
+    if(R){ const g=goalOf(R.t); lines.push(`${h===10?'☀️':h===14?'🔥':'🌆'} ${h}시 ❄️ ${g.name} · 걸어서 ${mins(R.len)}분${R.len>600?' (조금 멀어요)':''}`); }
+    else lines.push(`${h===10?'☀️':h===14?'🔥':'🌆'} ${h}시 걸어갈 만한 열린 쉼터 없음 → 집 냉방 켜기`); }
+  const P=dijkstra(G,src,snap,targetsPark(G),2,ALPHA,REACH); if(P){ const g=goalOf(P.t); lines.push(`🌳 해 진 뒤 산책은 ${g.name} · ${mins(P.len)}분 (그늘길)`); }
+  lines.push('💧 낮 12~5시 외출 줄이고 물 자주 드세요'); lines.push('🚨 어지럽고 몸이 뜨거우면 바로 119');
+  SUMTXT=lines.join('\n'); SUMKEY=key; $('sumCard').textContent=SUMTXT; }
+let kShare=null;
+function kakaoShareReady(){ if(!KAKAO_OK) return Promise.resolve(false); if(kShare) return kShare;
+  kShare=new Promise(res=>{ const sc=document.createElement('script'); sc.src='https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js'; sc.crossOrigin='anonymous';
+    sc.onload=()=>{ try{ if(!Kakao.isInitialized()) Kakao.init(KAKAO_JS_KEY); res(!!(Kakao.Share&&Kakao.Share.sendDefault)); }catch(e){ res(false); } }; sc.onerror=()=>res(false); document.head.appendChild(sc); setTimeout(()=>res(false),6000); }); return kShare; }
 // ===== 결과 =====
 function go(la,lo,label,push=true){ const ci=cellAt(la,lo); if(ci<0){ toast('서울 안의 주소만 볼 수 있어요. 다른 주소로 찾아 주세요.'); return; }
   stopNav(); const c=CELLS[ci], g=c[2], L=LEVEL[g], dn=DONGN[c[5]]||['',''];
@@ -460,9 +489,40 @@ $('me').onclick=()=>{ if(!navigator.geolocation){ toast('이 휴대폰에서는 
   navigator.geolocation.getCurrentPosition(p=>{ $('me').textContent='📍 지금 내 위치로 보기'; go(p.coords.latitude,p.coords.longitude,'지금 내 위치'); },
     ()=>{ $('me').textContent='📍 지금 내 위치로 보기'; toast('위치 권한이 없어요. 주소로 찾아 주세요.'); },{enableHighAccuracy:true,timeout:10000}); };
 $('again').onclick=e=>{ e.preventDefault(); stopNav(); $('q').value=''; $('q').focus(); window.scrollTo({top:0,behavior:'smooth'}); };
-$('share').onclick=async()=>{ const url=location.href, text=`${S.label?S.label+' ':''}폭염처방전이에요. 가장 가까운 쉼터까지 그늘길과 오늘 지킬 일을 확인해 보세요.`;
-  if(navigator.share){ try{ await navigator.share({title:'내 손 안의 폭염처방전',text,url}); return; }catch(e){ return; } } $('copy').click(); };
-$('copy').onclick=async()=>{ try{ await navigator.clipboard.writeText(location.href); toast('링크를 복사했어요. 카카오톡에 붙여 넣어 보내 주세요.'); }catch(e){ toast('복사가 막혀 있어요. 주소창의 링크를 길게 눌러 복사해 주세요.'); } };
+$('share').onclick=async()=>{ const url=location.href, text=SUMTXT||`${S.label?S.label+' ':''}폭염처방전이에요. 가장 가까운 쉼터까지 그늘길과 오늘 지킬 일을 확인해 보세요.`;
+  if(await kakaoShareReady()){ try{ let kt=text.split('\n'); for(const drop of ['💧','🌳']){ if(kt.join('\n').length<=200) break; kt=kt.filter(l=>!l.startsWith(drop)); } kt=kt.join('\n'); if(kt.length>200) kt=kt.slice(0,199)+'…'; Kakao.Share.sendDefault({objectType:'text',text:kt,link:{mobileWebUrl:url,webUrl:url},buttonTitle:'그늘길 안내 열기'}); $('shareHint').textContent='카카오톡이 열리면 가족 단톡방을 고르세요.'; return; }catch(e){ console.warn(e); } }
+  if(navigator.share){ try{ await navigator.share({title:'오늘의 폭염처방전',text:text+'\n',url}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+  $('copy').click(); $('shareHint').textContent='이 기기에서는 카카오톡 공유를 바로 열 수 없어서 내용을 복사했어요. 카카오톡 단톡방에 붙여 넣어 보내 주세요.'; };
+$('copy').onclick=async()=>{ const t=(SUMTXT?SUMTXT+'\n\n':'')+'그늘길 안내: '+location.href; try{ await navigator.clipboard.writeText(t); toast('복사했어요. 카카오톡에 붙여 넣어 보내 주세요.'); }catch(e){ toast('복사가 막혀 있어요. 위 내용을 길게 눌러 복사해 주세요.'); } };
+
+// ===== 돌봄 인력용: 여러 집을 18시 위험 순으로 =====
+const escA=t=>esc(t);
+async function careGeocode(q){ if(await kakaoReady()&&window.kakao&&kakao.maps.services){ const Gc=new kakao.maps.services.Geocoder(), P=new kakao.maps.services.Places(), St=kakao.maps.services.Status;
+    const a=await new Promise(r=>Gc.addressSearch(q,(d,st_)=>r(st_===St.OK&&d[0]?d[0]:null))); if(a) return {la:+a.y,lo:+a.x,how:'주소'};
+    const b=await new Promise(r=>P.keywordSearch(q,(d,st_)=>r(st_===St.OK&&d[0]?d[0]:null),{rect:SEOUL_RECT,size:1})); if(b) return {la:+b.y,lo:+b.x,how:b.place_name}; }
+  const nm=t=>t.replace(/[0-9·.,\s]|제(?=\d)/g,''), qn=nm(q); if(qn.length<2) return null;
+  const d=DONGS.find(d=>{ const a=nm(d[1]); return qn.includes(a)||a.includes(qn); }); return d?{la:d[2],lo:d[3],how:`${d[1]} 가운데 (주소 검색 안 됨)`}:null; }
+async function careRun(){ const lines=$('careIn').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,20), out=$('careOut'); if(!lines.length){ out.innerHTML='<p class="hint">주소를 한 줄에 하나씩 넣어 주세요.</p>'; return; }
+  const bit=(new Date().getDay()+6)%7, T18={bit,h:18,label:'오늘 18시'}, T14={bit,h:14,label:'오늘 14시'}, rows=[];
+  for(let n=0;n<lines.length;n++){ out.innerHTML=`<p class="loading">${n+1}/${lines.length}번째 집을 보는 중…</p>`;
+    const raw=lines[n], k=raw.indexOf('/'), name=k>=0?raw.slice(0,k).trim():'', addr=(k>=0?raw.slice(k+1):raw).trim();
+    const r={name,addr,ok:false}; rows.push(r); const g=await careGeocode(addr); if(!g){ r.err='주소를 찾지 못했어요'; continue; }
+    const ci=cellAt(g.la,g.lo); if(ci<0){ r.err='서울 분석 범위 밖이에요'; continue; } Object.assign(r,g,{ci,grade:CELLS[ci][2],bits:CELLS[ci][3]});
+    const G=await buildGraph(g.la,g.lo); if(!G){ r.err='길 자료를 못 불러왔어요'; continue; } const [src,snap]=nearestNode(G,g.la,g.lo); if(src<0||snap>250){ r.err='근처 길 자료가 없어요'; continue; }
+    const R18=dijkstra(G,src,snap,targetsShelter(G,T18).tg,2,0,REACH), R14=dijkstra(G,src,snap,targetsShelter(G,T14).tg,1,0,REACH);
+    r.d18=R18?R18.len:Infinity; r.n18=R18?goalOf(R18.t).name:''; r.d14=R14?R14.len:Infinity; r.ok=true; }
+  const score=r=>!r.ok?-1:(r.d18>600?1000:0)+(6-r.grade)*100+Math.min(r.d18,1400)/20;
+  rows.sort((a,b)=>score(b)-score(a)); CARE=rows;
+  out.innerHTML=`<ol class="steps" style="margin-top:12px">${rows.map((r,i)=>{ if(!r.ok) return `<li><span class="ic">?</span><div><b>${escA(r.name||r.addr)}</b><small>${escA(r.err)}</small></div></li>`;
+    const L=LEVEL[r.grade], gap=r.d18>600, why=[]; if(r.bits&8) why.push('노후 저층 주택'); if(r.bits&2) why.push('햇볕 많은 길'); if(r.bits&1) why.push('쉼터 먼 동네');
+    return `<li${gap?' style="background:#fff5f5;margin:0 -8px;padding:10px 8px;border-radius:12px"':''}><span class="ic" style="background:${L.c};color:#fff;font-weight:800">${i+1}</span><div><b>${escA(r.name||r.addr)}</b> <span class="tag" style="background:${L.c};color:#fff">위험 ${L.w}</span>
+      <small>${r.name?escA(r.addr)+' · ':''}${gap?`<b style="color:#b91c1c">18시에 걸어서 10분 안에 열린 쉼터 없음</b>${isFinite(r.d18)?` (가장 가까운 곳 ${fmt(r10(r.d18))}m)`:''} → 저녁 안부 전화·냉방 확인 먼저`:`18시 ${escA(r.n18)} · 걸어서 ${mins(r.d18)}분`}${why.length?' · '+why.join('·'):''}</small>
+      <button class="btn sec small" data-c="${i}" style="margin-top:6px">이 집 그늘길 보기</button></div></li>`; }).join('')}</ol>
+    <p class="hint">정렬 기준: ① 18시에 걸어서 10분(600m) 안에 열린 쉼터가 없는 집 → ② 동네 폭염 위험 단계 → ③ 18시 쉼터까지 거리. 오늘(${DAYS[bit]}요일) 운영 시간 기준이에요.</p><button class="btn sec wide small" id="careCopy">목록 복사 (엑셀·문자에 붙여 넣기)</button>`;
+  out.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ const r=CARE[+b.dataset.c]; go(r.la,r.lo,r.name||r.addr); });
+  $('careCopy').onclick=async()=>{ const t=['순위\t이름\t주소\t위험 단계\t18시 열린 쉼터\t거리(m)'].concat(CARE.map((r,i)=>r.ok?`${i+1}\t${r.name}\t${r.addr}\t${LEVEL[r.grade].w}\t${r.d18>600?'없음(10분 안)':r.n18}\t${isFinite(r.d18)?Math.round(r.d18):''}`:`-\t${r.name}\t${r.addr}\t${r.err}\t\t`)).join('\n');
+    try{ await navigator.clipboard.writeText(t); toast('목록을 복사했어요.'); }catch(e){ toast('복사가 막혀 있어요.'); } }; }
+let CARE=[]; $('careGo').onclick=careRun;
 new ResizeObserver(()=>{ if(S.R&&mapKind==='canvas'&&!$('cv').classList.contains('hide')) drawCanvas(); if(lmap&&mapKind==='osm') lmap.invalidateSize(); if(kmap&&mapKind==='kakao') kmap.relayout(); }).observe($('mapbox'));
 { const u=new URLSearchParams(location.search), at=u.get('at'); if(at){ const [a,b]=at.split(',').map(Number); if(isFinite(a)&&isFinite(b)) go(a,b,u.get('n')||'공유받은 위치',false); } }
 }

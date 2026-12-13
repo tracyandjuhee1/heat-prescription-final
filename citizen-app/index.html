@@ -329,7 +329,8 @@ function drawCanvas(){ const cv=$('cv'), G=S.G, box=$('mapbox'); cv.classList.re
   if(S.user){ const x=X(S.user[1]), y=Y(S.user[0]); g.fillStyle='rgba(37,99,235,.25)'; g.beginPath(); g.arc(x,y,14,0,7); g.fill(); g.fillStyle='#2563eb'; g.strokeStyle='#fff'; g.lineWidth=3; g.beginPath(); g.arc(x,y,8,0,7); g.fill(); g.stroke(); } }
 
 // ===== 상태 =====
-const S={la:0,lo:0,label:'',ci:-1,dest:'sh',G:null,R:null,Rs:null,sk:-1,goal:null,steps:[],user:null,watch:null,sim:null,follow:true,alts:[]};
+const SHADE_MAX=0.5, DETOUR_CAP=1.2; // '더 그늘 우선' 옵션: 햇볕 구간 1.5배, 최단 경로보다 최대 20%까지만
+const S={shadeMax:(()=>{ try{ return localStorage.getItem('hp_shademax')==='1'; }catch(e){ return false; } })(),la:0,lo:0,label:'',ci:-1,dest:'sh',G:null,R:null,Rs:null,sk:-1,goal:null,steps:[],user:null,watch:null,sim:null,follow:true,alts:[]};
 let sk=-1;
 function targetsShelter(G,T){ const tg=new Map(), cand=[];
   SHELTERS.forEach((s,i)=>{ const n=G.idx.get(s[7]); if(n===undefined) return; const o=openState(s,T); cand.push({i,s,o,n}); });
@@ -346,6 +347,7 @@ async function computeRoute(){ const T=clock(); sk=sunKey(T.h); S.sk=sk; $('rout
   const RE=S.forced?REACH*1.5:REACH; let R=dijkstra(G,src,snap,tg,sk,sk<0?0:ALPHA,RE);
   if(!R&&all){ tg=all; R=dijkstra(G,src,snap,tg,sk,sk<0?0:ALPHA,RE); if(R) note=`${T.label==='지금'?'지금은':T.label+'에는'} 걸어갈 만한 거리에 열린 쉼터가 없어요. 가장 가까운 쉼터를 보여 드려요. 여는 시간에 가세요.`; }
   const Rs=!R||sk<0?R:dijkstra(G,src,snap,tg,sk,0,RE);
+  let capNote=''; if(S.shadeMax&&R&&Rs&&sk>=0){ const R2=dijkstra(G,src,snap,tg,sk,SHADE_MAX,RE); if(R2&&R2.len<=Rs.len*DETOUR_CAP) R=R2; else if(R2) capNote='더 그늘진 길은 최단 경로보다 20% 넘게 돌아가서, 기본 그늘길로 안내해요.'; }
   S.R=R; S.Rs=Rs; if(!R){ $('routeMain').innerHTML=`<p class="meta">걸어서 20분 안에 ${S.dest==='sh'?'무더위쉼터':'공원'}가 없어요. ${S.dest==='sh'?'주민센터에 가까운 쉼터를 문의해 주세요.':'쉼터나 냉방이 되는 공공시설을 이용하세요.'}</p>`; $('mapbox').classList.add('hide'); return; }
   $('mapbox').classList.remove('hide'); S.goal=goalOf(R.t); S.steps=makeSteps(G,R,sk); S.src=src;
   // 경로 점 목록 (따라가기용)
@@ -358,9 +360,10 @@ async function computeRoute(){ const T=clock(); sk=sunKey(T.h); S.sk=sk; $('rout
   head+=`<div class="walk"><b>${mins(R.len)}분</b><span>걸어서 ${fmt(r10(R.len))}m</span></div>`;
   if(sk>=0){ head+=`<div class="shbar"><div style="width:${sp}%"></div></div><p class="shtxt">${T.label} 이 길의 <b>그늘 ${sp}%</b> · 햇볕 아래 ${fmt(r10(R.len-R.shade))}m</p>`;
     if(Rs&&Rs.key!==R.key){ const sp2=Math.round(Rs.shade/Math.max(Rs.len,1)*100); const ex=r10(R.len-Rs.len), gs=Math.max(10,r10(R.shade-Rs.shade)); head+=`<p class="shtxt">최단 경로(회색 점선)${ex<10?'와 거리는 거의 같은데':`보다 ${fmt(ex)}m 더 걷지만`} <b>그늘이 ${fmt(gs)}m 더 많은 길</b>이에요 (최단 경로 그늘 ${sp2}%).</p>`; }
-    else head+='<p class="shtxt">이 길이 최단 경로이면서 그늘도 가장 많은 길이에요.</p>'; }
+    else head+='<p class="shtxt">이 길이 최단 경로이면서 그늘도 가장 많은 길이에요.</p>';
+    head+=`<label class="shtxt" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" id="shadeMax" ${S.shadeMax?'checked':''} style="width:20px;height:20px;flex:none;margin-top:1px"><span><b>더 그늘 우선</b> · 햇볕 구간을 1.5배 멀게 쳐서 그늘을 더 찾아요. 최단 경로보다 최대 20%까지만 돌아가요.<br><small style="color:var(--sub)">기본값 1.163은 연구(Melnikov 외 2022) 평균이고, 1.5는 근거 기준이 아니라 더위가 힘든 분이 직접 고르는 옵션이에요.</small></span></label>${capNote?`<p class="shtxt" style="color:#b45309">${capNote}</p>`:''}`; }
   else head+='<p class="shtxt">해가 진 시간이라 그늘 대신 가장 짧은 길로 안내해요.</p>';
-  $('routeMain').innerHTML=head;
+  $('routeMain').innerHTML=head; if($('shadeMax')) $('shadeMax').onchange=e=>{ S.shadeMax=e.target.checked; try{ localStorage.setItem('hp_shademax',S.shadeMax?'1':'0'); }catch(_){} stopNav(); computeRoute(); };
   $('navBtns').innerHTML=`<button class="btn go wide" id="startNav">🧭 그늘길 따라 안내 시작</button><button class="btn sec wide small" id="simNav">▶ 걷기 미리보기 (위치 없이 화면으로 따라가기)</button><a class="btn sec wide small" href="${dirLink(g.name,g.p[0],g.p[1])}" target="_blank" rel="noopener">카카오맵 최단 경로로 보기 <span style="font-weight:500;color:var(--sub)">(그늘길과 다를 수 있어요)</span></a>`;
   $('startNav').onclick=startNav; $('simNav').onclick=startSim;
   $('steps').innerHTML=S.steps.map((s,i)=>{ const t=stepText(s,i,S.steps,g.name); return `<li data-s="${i}"><span class="ic">${t.ic}</span><div><b>${t.main}</b>${t.sub?`<small>${t.sub}</small>`:''}</div></li>`; }).join('');

@@ -165,7 +165,7 @@ footer a{color:#374151}
   </section>
 
   <div id="out" class="hide">
-    <p class="where">📍 <b id="placeName"></b> <span id="placeDong"></span> · <a href="#find" id="again">다시 찾기</a> · <button class="btn sec small" id="saveFam" style="min-height:44px;padding:6px 10px">⭐ 이 주소 저장</button></p>
+    <p class="where"><b id="placeName" class="hide"></b><span id="placeDong" class="hide"></span><a href="#find" id="again">🔍 다른 주소 찾기</a> · <button class="btn sec small" id="saveFam" style="min-height:44px;padding:6px 10px">⭐ 이 주소 저장</button></p>
     <div id="saveBox" class="hide" style="margin:8px 2px 0"><label class="hint" for="famName" style="display:block;margin:0 0 4px">저장할 이름 (예: 엄마 집)</label><div class="search"><input id="famName" maxlength="20"><button class="btn pri" id="famOk">저장</button></div><p class="hint" style="margin:6px 2px 0">이 휴대폰 브라우저에만 저장돼요. 서버로 보내지 않아요. 첫 화면에서 ✕를 누르면 바로 지워져요.</p></div>
 
     <section class="card" id="topSum" aria-live="polite">
@@ -181,6 +181,7 @@ footer a{color:#374151}
       <div class="nav hide" id="nav" aria-live="polite"></div>
       <div class="mapbox" id="mapbox"><canvas id="cv"></canvas><div id="kmap" class="hide"></div><div id="lmap" class="hide"></div><button id="mapSwap" class="hide" style="position:absolute;right:8px;top:8px;z-index:500;border:0;border-radius:10px;background:rgba(255,255,255,.95);box-shadow:0 1px 4px rgba(0,0,0,.25);font:700 12px inherit;padding:7px 9px;cursor:pointer;font-family:inherit"></button></div>
       <div class="legend"><span><i style="background:var(--shade)"></i>🌳 굵은 선 파랑 = 그늘 많은 구간</span><span><i style="background:#60a5fa"></i>연파랑 = 조금 그늘</span><span><i style="background:var(--sun)"></i>☀️ 빨강 = 햇볕 구간</span><span><i style="background:repeating-linear-gradient(90deg,#9ca3af 0 4px,transparent 4px 7px)"></i>📏 회색 점선 = 최단 경로</span></div>
+      <div id="restBox"></div>
       <div id="navBtns"></div>
       <details id="stepBox"><summary>📋 지도 대신 글로 길 보기 (갈림길 순서)</summary><ol class="steps" id="steps"></ol></details>
       <details id="altBox"><summary>📋 근처 다른 쉼터 목록</summary><div id="alts"></div></details>
@@ -192,37 +193,24 @@ footer a{color:#374151}
     </section>
 
     <section class="card">
+      <p class="step">가족에게 보내기</p>
+      <p class="hint" style="margin:0 0 10px">위 시간대별 쉼터·경로·기준일을 한 장으로 묶어 보내요. 부모님이 앱을 켜지 않으셔도 돼요.</p>
+      <details style="margin:0 0 4px;border-top:0;padding-top:0"><summary>👀 보낼 내용 미리 보기</summary><div id="sumCard" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.6;white-space:pre-line">정리하는 중…</div></details>
+      <div class="share" style="margin-top:10px"><button class="btn pri" id="share" style="background:#fee500;color:#191919">💬 카톡으로 보내기</button><button class="btn sec" id="copy">📋 내용 복사</button></div>
+      <button class="btn sec wide" id="saveImg">🖼 이미지로 저장</button>
+      <p class="hint" id="shareHint" style="margin:8px 2px 0"></p>
+    </section>
+    <section class="card">
       <p class="step">오늘 꼭 지킬 일</p>
       <ul class="tips" id="tips"></ul>
       <p class="hint">질병관리청 폭염 건강수칙을 바탕으로 한 일반 안내예요. 건강 상태를 판단하는 내용이 아니에요.</p>
     </section>
-    <section class="card">
-      <p class="step">참고 · 우리 동네 폭염 위험 (분석 자료)</p>
-      <div class="risk">
-        <div class="badge" id="badge"><span class="lv">폭염 위험</span><span class="w" id="badgeW"></span></div>
-        <div><h2 id="riskTitle"></h2><p id="riskSub"></p></div>
-      </div>
-      <div class="scale" id="scale"></div>
-      <div class="scalel"><span>낮음</span><span>높음</span></div>
-      <ul class="why" id="why"></ul>
-    </section>
-
-
-
     <section class="card sos">
       <h3>🚨 이럴 땐 바로 119</h3>
       <p>어지럽고 메스꺼움, 두통, 땀이 안 나고 몸이 뜨거움, 의식이 흐려짐. 시원한 곳에 눕히고 옷을 느슨하게 한 뒤 바로 신고하세요.</p>
       <a class="btn wide" href="tel:119">119에 전화하기</a>
     </section>
 
-    <section class="card">
-      <p class="step">가족에게 보내기 · 오늘의 처방 한눈에</p>
-      <p class="hint" style="margin:0 0 10px">부모님이 앱을 켜지 않으셔도 되게, 주소·시간대별 쉼터·경로·기준일을 한 장으로 정리했어요.</p>
-      <div id="sumCard" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.6;white-space:pre-line">정리하는 중…</div>
-      <div class="share" style="margin-top:10px"><button class="btn pri" id="share" style="background:#fee500;color:#191919">💬 카톡으로 보내기</button><button class="btn sec" id="copy">📋 내용 복사</button></div>
-      <button class="btn sec wide" id="saveImg">🖼 이미지로 저장</button>
-      <p class="hint" id="shareHint" style="margin:8px 2px 0"></p>
-    </section>
   </div>
 
   <section class="card" id="careCard">
@@ -233,6 +221,19 @@ footer a{color:#374151}
     <button class="btn pri wide" id="careGo">위험한 순서로 정렬하기</button>
     <div id="careOut"></div>
   </section>
+
+  <div id="out2" class="hide">
+    <section class="card">
+      <p class="step">참고 · 우리 동네 폭염 위험 (분석 자료)</p>
+      <div class="risk">
+        <div class="badge" id="badge"><span class="lv">폭염 위험</span><span class="w" id="badgeW"></span></div>
+        <div><h2 id="riskTitle"></h2><p id="riskSub"></p></div>
+      </div>
+      <div class="scale" id="scale"></div>
+      <div class="scalel"><span>낮음</span><span>높음</span></div>
+      <ul class="why" id="why"></ul>
+    </section>
+  </div>
 
   <footer>
     폭염 위험 단계는 서울 250m 격자별 고령자 폭염 취약성 지수(노출·민감도·적응역량, 범주 간 가중치는 Kwon et al. 2020 AHP, 범주 안은 같은 가중치)를 서울 안에서 5단계로 나눈 값이에요. 실제 기온이 아니라 동네의 상대적인 취약함을 뜻해요.<br>
@@ -438,13 +439,13 @@ async function indoorSearch(box){ const list=box.querySelector('.indoorList'), k
   list.innerHTML=all.length?`<ul>${all.map(x=>`<li>${x.ic} <b>${esc(x.place_name)}</b> · 직선 ${fmt(r10(+x.distance))}m<small>${esc(x.road_address_name||x.address_name||'')}${x.phone?` · <a href="tel:${esc(x.phone.replace(/[^0-9+]/g,''))}">📞 ${esc(x.phone)}</a>`:''} · <a href="${esc(x.place_url)}" target="_blank" rel="noopener">카카오맵에서 보기</a></small></li>`).join('')}</ul><p class="hint">카카오맵 장소 검색 결과예요. 공식 무더위쉼터가 아니고, 냉방·이용 가능 여부는 가기 전에 확인하세요.</p>`
     :`<p class="hint">1.5km 안에서 찾지 못했어요. <a href="${km}" target="_blank" rel="noopener">카카오맵에서 찾기</a></p>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-indoor]'); if(b){ b.classList.add('hide'); indoorSearch(b.parentElement); } });
-async function computeRoute(){ const T=clock(); sk=sunKey(T.h); S.sk=sk; $('routeMain').innerHTML='<p class="loading">그늘길을 찾는 중…</p>'; $('navBtns').innerHTML=''; $('steps').innerHTML='';
+async function computeRoute(){ const T=clock(); sk=sunKey(T.h); S.sk=sk; $('routeMain').innerHTML='<p class="loading">그늘길을 찾는 중…</p>'; $('restBox').innerHTML=''; $('navBtns').innerHTML=''; $('steps').innerHTML='';
   if(!S.G) S.G=await buildGraph(S.la,S.lo); const G=S.G;
   if(!G){ $('routeMain').innerHTML=location.protocol==='file:'?'<p class="meta" style="color:#b91c1c">파일로 열어서 길 자료를 못 불러왔어요. <a href="https://heat-prescription.tracyandjuhee1.workers.dev/">heat-prescription.tracyandjuhee1.workers.dev</a> 주소로 열어 주세요.</p>':'<p class="meta">길 자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'; $('mapbox').classList.add('hide'); return; }
   const [src,snap]=nearestNode(G,S.la,S.lo); if(src<0||snap>250){ $('routeMain').innerHTML='<p class="meta">근처에 걸어갈 수 있는 길 자료가 없어요.</p>'; return; }
   let tg, all=null, note=''; if(S.forced) tg=forcedTargets(G,T); else if(S.dest==='sh'){ const r=targetsShelter(G,T); tg=r.tg; all=r.all; } else tg=targetsPark(G);
   const RE=S.forced?REACH*1.5:REACH; let R=dijkstra(G,src,snap,tg,sk,sk<0?0:ALPHA,RE);
-  if(!R&&all){ tg=all; R=dijkstra(G,src,snap,tg,sk,sk<0?0:ALPHA,RE); if(R) note=`${T.label==='지금'?'지금은':T.label+'에는'} 걸어갈 만한 거리에 운영 시간인 쉼터가 없어요. 가장 가까운 쉼터를 보여 드려요. 운영 시간에 가시고, 가기 전에 전화로 확인하세요.`; }
+  if(!R&&all){ tg=all; R=dijkstra(G,src,snap,tg,sk,sk<0?0:ALPHA,RE); if(R) note=`${T.label==='지금'?'지금은':T.label+'에는'} 운영 시간인 쉼터가 없어 가장 가까운 쉼터로 안내해요. 다른 선택지는 위 요약 카드를 보세요.`; }
   const Rs=!R||sk<0?R:dijkstra(G,src,snap,tg,sk,0,RE);
   let capNote=''; if(S.shadeMax&&R&&Rs&&sk>=0){ const R2=dijkstra(G,src,snap,tg,sk,SHADE_MAX,RE); if(R2&&R2.len<=Rs.len*DETOUR_CAP) R=R2; else if(R2) capNote='더 그늘진 길은 최단 경로보다 20% 넘게 돌아가서, 기본 그늘길로 안내해요.'; }
   S.R=R; S.Rs=Rs; if(!R){ $('routeMain').innerHTML=`<p class="meta">걸어서 20분 안에 ${S.dest==='sh'?'무더위쉼터':'공원'}가 없어요. ${S.dest==='sh'?'주민센터에 가까운 쉼터를 문의해 주세요.':'쉼터나 냉방이 되는 공공시설을 이용하세요.'}</p>`; $('mapbox').classList.add('hide'); try{ renderTimes(); }catch(e){} return; }
@@ -455,9 +456,9 @@ async function computeRoute(){ const T=clock(); sk=sunKey(T.h); S.sk=sk; $('rout
   let head=`<h3>${esc(g.name)}</h3><div class="meta">`;
   if(g.s) head+=`<span class="tag ${g.o.open?'open':'closed'}">${OPEN_TXT(g.o)}</span><span class="tag note">${esc(TYPE_NOTE[g.s[1]]||g.s[2])}</span><br>${esc(g.s[6]||'')}`;
   else head+=`<span class="tag note">${esc(g.pk[1]||PKIND[g.pk[2]]||'공원')} · ${g.pk[5]>=10000?(g.pk[5]/10000).toFixed(1)+'ha':fmt(g.pk[5])+'㎡'}</span><br>그늘이 많은 아침·저녁 시간에 가는 걸 추천해요.`;
-  head+='</div>'+(note?`<p class="act warn">⚠️ ${note}</p>${indoorHtml()}`:'');
-  if(g.s) head+=infoBox(g,'r');
-  head+=cmpHtml(R,Rs,T)+'<div id="restBox"></div>';
+  head+='</div>'+(note?`<p class="act warn">⚠️ ${note}</p>`:'');
+  if(g.s) head+='<div id="routeInfo"></div>';
+  head+=cmpHtml(R,Rs,T);
   if(sk>=0){ head+=`<label class="shtxt" style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;cursor:pointer"><input type="checkbox" id="shadeMax" ${S.shadeMax?'checked':''} style="width:24px;height:24px;flex:none;margin-top:1px"><span><b>더 그늘 우선</b> · 햇볕 구간을 1.5배 멀게 쳐서 그늘을 더 찾아요. 최단 경로보다 최대 20%까지만 돌아가요.<br><small style="color:var(--sub)">기본값 1.163은 연구(Melnikov 외 2022) 평균이고, 1.5는 근거 기준이 아니라 더위가 힘든 분이 직접 고르는 옵션이에요.</small></span></label>${capNote?`<p class="shtxt" style="color:#b45309">${capNote}</p>`:''}`; }
   $('routeMain').innerHTML=head; fillPhones(); renderRest(); if($('shadeMax')) $('shadeMax').onchange=e=>{ S.shadeMax=e.target.checked; try{ localStorage.setItem('hp_shademax',S.shadeMax?'1':'0'); }catch(_){} stopNav(); computeRoute(); };
   $('navBtns').innerHTML=`<button class="btn go wide" id="startNav">🧭 그늘길 따라 안내 시작</button><button class="btn sec wide small" id="simNav">▶ 걷기 미리보기 (위치 없이 화면으로 따라가기)</button><a class="btn sec wide small" href="${dirLink(g.name,g.p[0],g.p[1])}" target="_blank" rel="noopener">카카오맵 최단 경로로 보기 <span style="font-weight:500;color:var(--sub)">(그늘길과 다를 수 있어요)</span></a>`;
@@ -502,7 +503,6 @@ function stopNav(){ if(S.watch!=null){ try{ navigator.geolocation.clearWatch(S.w
 function renderTips(){ const c=CELLS[S.ci], g=c[2], bits=c[3], T=clock(), tips=[];
   tips.push(['💧','목마르지 않아도 물을 자주 드세요','한 시간에 두세 컵. 커피·술은 물 대신이 안 돼요.']);
   tips.push(['☀️','낮 12시~5시엔 바깥일을 쉬세요', T.h>=12&&T.h<17?'지금이 가장 더운 시간이에요. 꼭 나가야 하면 위 그늘길로 다니세요.':'밭일·운동은 이른 아침이나 해 진 뒤에 하세요.']);
-  if(S.R&&S.goal) tips.push(['🏃',`더우면 ${esc(S.goal.name)}로`,`그늘길로 걸어서 ${mins(S.R.len)}분. 집에 냉방기가 없거나 전기요금이 걱정되면 쉼터를 이용하세요.`]);
   if(bits&8||g<=2) tips.push(['📞','혼자 계신 어르신께 하루 한 번 안부 전화','폭염 피해는 혼자 사는 어르신에게 가장 많이 생겨요.']);
   if(bits&2) tips.push(['⛱️','양산·모자를 꼭 챙기세요','이 동네 길은 햇볕이 많은 편이에요. 파란 그늘 구간을 따라 걸으세요.']);
   else tips.push(['🪟','낮엔 커튼을 치고 시원한 옷을 입으세요','밝은색, 헐렁한 면 옷이 좋아요.']);
@@ -531,7 +531,7 @@ function renderTimes(){ const times=computeTimes(); const T=clock();
   if(!times){ $('topBody').innerHTML='<p class="meta">이 위치는 길 자료가 없어 요약을 만들 수 없어요.</p>'; $('timeBody').innerHTML=''; $('sumCard').textContent='이 위치는 길 자료가 없어 요약을 만들 수 없어요.'; return; }
   const x=shelterAt(S.G,times.src,times.snap,T), d=new Date(), tl=T.label==='지금'?`지금 (${DAYS[T.bit]}요일 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')})`:`${T.label} (${DAYS[T.bit]}요일)`;
   const a=actionLine(T,x,times); let h='<dl class="kv">';
-  h+=`<div><dt>📍 위치</dt><dd>${esc(S.label)}</dd></div><div><dt>🕑 시간대</dt><dd>${tl}<small>아래 '시간대별' 표나 길 안내의 시간 버튼으로 바꿀 수 있어요</small></dd></div>`;
+  h+=`<div><dt>📍 위치</dt><dd>${esc(S.label)}${$('placeDong').textContent?`<small>${esc($('placeDong').textContent.replace(/[()]/g,''))}</small>`:''}</dd></div><div><dt>🕑 시간대</dt><dd>${tl}<small>아래 '시간대별' 표나 길 안내의 시간 버튼으로 바꿀 수 있어요</small></dd></div>`;
   if(x.none) h+=`<div><dt>❄️ 쉼터</dt><dd>걸어서 20분 안에 쉼터 자료 없음</dd></div>`;
   else { const g=x.g; h+=`<div><dt>❄️ ${x.closed?'가까운 쉼터':'갈 수 있는 쉼터'}</dt><dd><b>${esc(g.name)}</b>${x.closed?' <span class="tag closed">⚪ 이 시간엔 운영 시간 아님</span>':''}<small>${esc(TYPE_NOTE[g.s[1]]||g.s[2])}</small></dd></div>`;
     h+=`<div><dt>🚶 걸어서</dt><dd><b>${mins(x.R.len)}분</b> · ${fmt(r10(x.R.len))}m <small>그늘길 기준 · 분당 60m로 어림</small></dd></div>`;
@@ -540,7 +540,8 @@ function renderTimes(){ const times=computeTimes(); const T=clock();
     h+=`<div><dt>📄 정보 기준</dt><dd>${DATA_INFO.src} <small>${asofTxt()}</small></dd></div>`; }
   h+=`</dl><p class="act${a.warn?' warn':''}">👉 ${esc(a.t)}</p>`+(x.none||x.closed?indoorHtml():'');
   if(!x.none) h+=`<div class="ph" data-ph="${x.R.t.i}" style="margin-top:10px"></div><button class="btn go wide" id="toRoute">🗺 길 안내 보기 (최단 경로와 그늘길 비교)</button>`;
-  $('topBody').innerHTML=h; if($('toRoute')) $('toRoute').onclick=()=>{ if(S.dest!=='sh'){ S.dest='sh'; $('dest').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d==='sh')); S.forced=null; computeRoute(); } $('routeCard').scrollIntoView({behavior:'smooth',block:'start'}); };
+  $('topBody').innerHTML=h; { const ri=$('routeInfo'); if(ri&&S.goal&&S.goal.s){ const gi=SHELTERS.indexOf(S.goal.s); ri.innerHTML=(!x.none&&x.R.t.i===gi&&!S.forced)?'<p class="shtxt" style="margin:8px 0 0">🕘 운영시간·출처·📞 전화 확인은 위 요약 카드에 있어요.</p>':infoBox(S.goal,'r'); } }
+  if($('toRoute')) $('toRoute').onclick=()=>{ if(S.dest!=='sh'){ S.dest='sh'; $('dest').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d==='sh')); S.forced=null; computeRoute(); } $('routeCard').scrollIntoView({behavior:'smooth',block:'start'}); };
   // 시간대 표
   const cur=String(when==='now'?'':when); let t=`<table class="cmp"><thead><tr><th>시간</th><th>갈 수 있는 쉼터 (자료상 운영)</th><th>걸어서 · 그늘</th></tr></thead><tbody>`;
   times.rows.forEach(r=>{ const on=String(r.h)===cur; t+=`<tr class="${on?'on':''}"><th><button data-h="${r.h}">${r.h}시${on?' ✔':''}</button></th>`;
@@ -621,7 +622,7 @@ function go(la,lo,label,push=true){ const ci=cellAt(la,lo); if(ci<0){ toast('서
   if(c[3]&8) why.push(['🏠','오래된 저층 주택이 많아 집 안이 더워지기 쉬워요.']);
   if(why.length<2) why.push(['✅','눈에 띄게 위험한 요인은 적지만, 한여름엔 누구나 조심해야 해요.']);
   $('why').innerHTML=why.slice(0,4).map(([i,t])=>`<li data-i="${i}">${t}</li>`).join('');
-  $('out').classList.remove('hide'); renderWhen(); computeRoute();
+  $('out').classList.remove('hide'); $('out2').classList.remove('hide'); renderWhen(); computeRoute();
   if(push){ try{ const u=new URL(location.href); u.searchParams.set('at',`${la.toFixed(5)},${lo.toFixed(5)}`); u.searchParams.set('n',label); history.replaceState(null,'',u); }catch(e){} }
   renderFam(); setTimeout(()=>document.querySelector('.where').scrollIntoView({behavior:'smooth',block:'start'}),60); }
 function renderWhen(){ $('when').innerHTML=WHEN.map(([k,l])=>`<button data-w="${k}" class="${String(k)===String(when)?'on':''}">${l}</button>`).join('');

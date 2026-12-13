@@ -6,7 +6,7 @@
 
 | 폴더 | 내용 | 주소 |
 |---|---|---|
-| `analysis/` | 분석 사이트 (v7 통합, 공원 이름 보완본) | https://seoul-climate-blindspot-draft.tracyandjuhee1.workers.dev/ |
+| `analysis/` | 분석 사이트 (v7 통합 · 12/13 최종 보완) | https://seoul-climate-blindspot-draft.tracyandjuhee1.workers.dev/ |
 | `citizen-app/` | 시민용 앱 「내 손안의 폭염처방전」 | https://heat-prescription.tracyandjuhee1.workers.dev/ |
 
 두 주소는 공개 사이트라 링크만 있으면 어느 컴퓨터나 휴대폰에서도 열립니다.
@@ -32,3 +32,12 @@ python -m http.server 8000
 ## 참고
 
 - 팀이 합의한 메인 사이트는 별도 저장소(`seoul-climate-blindspot`)에서 배포되며, 이 저장소는 그와 연결되어 있지 않습니다. 여기에 올려도 메인 사이트는 바뀌지 않습니다.
+
+## 12/13 최종 보완
+
+- 공무원 탭 맨 위 "진단 → 처방 추천" 카드: 진단 맞춤 처방을 1순위로 넣고, 체크로 넣었다 뺐다 하며 효과를 다시 계산. 진단과 효과가 어긋나면 이유와 다음 정책을 설명
+- 공무원 탭 카카오맵 연동: 주소·건물 검색, 최적 위치·쉼터를 카카오맵·로드뷰로 현장 확인
+- 시민 탭 공원 추천: 위성 지표면 온도(집 주변 대비)·식생 비율·공원 안 그늘·크기·거리로 순위
+- 배경지도 CARTO 제거 (OpenStreetMap·위성만)
+- 시민 앱: 카카오 지도가 안 뜨면 OpenStreetMap 지도로 자동 전환, 파일로 열면 안내 문구
+- 그늘 가중치 1.163 = Melnikov 외 2022 (Scientific Reports) 보행자 실측 평균 (그늘 거리를 햇볕 거리의 0.86배로 느낌)

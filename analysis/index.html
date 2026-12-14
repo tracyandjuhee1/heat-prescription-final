@@ -17,6 +17,10 @@ header h1{white-space:nowrap}
 .tabs{margin-left:auto;display:flex;gap:4px}
 .tabs button{border:1px solid var(--line);background:#fff;padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px}
 .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.appLink{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:8px;background:#ea580c;color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.appLink:hover{background:#c2410c}
+.appBox{display:block;background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;padding:10px 12px;margin:0 0 10px;color:#7c2d12;text-decoration:none}
+.appBox b{color:#c2410c}
 main{display:flex;height:calc(100vh - 52px)}
 #map{flex:1;min-width:0;position:relative}
 #panel{width:410px;overflow-y:auto;border-left:1px solid var(--line);background:var(--bg)}
@@ -111,7 +115,7 @@ details summary{cursor:pointer;font-weight:700}
 <div id="loading">자료를 푸는 중이에요…</div>
 <header>
  <h1>우리 동네 폭염 처방전</h1><span class="sub">서울 · 고령자(65세+) · 2026년 여름 · 평일 14시 기준 · v7 (12/13 확정 틀)</span>
- <div class="tabs"><button id="tabData" class="on">① 데이터</button><button id="tabOff">② 공무원 시뮬레이터</button><button id="tabCit">③ 시민 처방전</button></div>
+ <div class="tabs"><button id="tabData" class="on">① 데이터</button><button id="tabOff">② 공무원 시뮬레이터</button><button id="tabCit">③ 시민 처방전</button></div><a class="appLink" href="https://heat-prescription.tracyandjuhee1.workers.dev/" target="_blank" rel="noopener" title="시민이 현장에서 스마트폰으로 바로 쓰는 간편판">📱 현장용 앱 열기</a>
 </header>
 <main>
 <style>#mapWrap{flex:1;min-width:0;position:relative}#mapWrap>#map{position:absolute;inset:0;overflow:clip}</style><div id="mapWrap"><div id="map"></div><div id="hud" class="hide"></div>
@@ -198,7 +202,7 @@ details summary{cursor:pointer;font-weight:700}
 <!-- ===== 시민 ===== -->
 <div id="cit" class="hide">
  <div class="sec"><h2>부모님이 사시는 동네</h2><div class="row"><select id="cGu"></select><select id="cDong"></select></div><div class="row"><input id="hsQ" placeholder="부모님 댁 아파트·건물 이름이나 주소" style="flex:1;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px"><button class="btn primary" id="hsGo">찾기</button></div><ul class="list" id="hsRes"></ul></div>
- <div class="sec" id="citDiag"></div><div class="sec" id="citRoute"></div><div class="sec" id="citGreen"></div><div class="sec" id="citDay"></div><div class="sec" id="citTime"></div><div class="sec" id="citRx"></div><div class="sec" id="citSim"></div><div class="sec" id="citEmp"></div>
+ <a class="appBox" href="https://heat-prescription.tracyandjuhee1.workers.dev/" target="_blank" rel="noopener"><b>📱 스마트폰으로 현장에서 쓰려면: '내 손안의 폭염 처방전' 열기 →</b><div style="font-size:12px;margin-top:3px">이 시민 처방전의 핵심(지금 갈 수 있는 쉼터, 그늘길, 가족 공유)만 담은 현장용 간편판이에요.</div></a><div class="sec" id="citDiag"></div><div class="sec" id="citRoute"></div><div class="sec" id="citGreen"></div><div class="sec" id="citDay"></div><div class="sec" id="citTime"></div><div class="sec" id="citRx"></div><div class="sec" id="citSim"></div><div class="sec" id="citEmp"></div>
 </div>
 </div>
 </main>
